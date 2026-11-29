@@ -1,10 +1,11 @@
 # %%
 """The basis correlation matrix ``C(t)`` and the observables it carries.
 
-The matrix MKCT (``mkct.py``) and the reference solver (``reference.py``) store
+The two reconstructions (``mkct.py``: Pade, ``bary.py``) and the reference solver
+(``reference.py``) store
 only the correlation matrix in the Liouville basis
 ``|0><0|, |0><1|, |1><0|, |1><1|``, with ``C(0) = I``, under the keys
-``corrmat_mkct.npz`` / ``corrmat_heom.npz``.  Every reported observable is a
+``corrmat_pade.npz`` / ``corrmat_heom.npz``.  Every reported observable is a
 linear contraction of its elements with the operators below (via
 ``qutils.get_expval_ABrho0``), so the archive alone is enough and the plotting
 and comparison scripts rebuild the five curves on the fly.
@@ -18,7 +19,7 @@ Both axes of ``C`` are labelled by ``BASIS`` and indexed by ``basis_list``
 ``corrmat_<method>[_<label>].npz`` (one matrix per case) is canonical, and when
 it is absent the per-case archives ``corrmat_<method>_<case>[_<label>].npz``
 (CI jobs run one case each, segmented tDMRG runs are per case) are assembled.
-``mkct`` and ``heom`` are always grouped.  ``available_methods`` applies the
+``pade`` and ``heom`` are always grouped.  ``available_methods`` applies the
 same naming rules as an existence scan, so the plotting scripts draw exactly
 the methods a directory holds without probing (and without reporting) the
 absent ones.
@@ -36,7 +37,7 @@ BASIS      = ("00", "01", "10", "11")
 # Report cases, in the archive order.
 CASES      = ("qhm", "qah", "chm", "cah")
 # Methods that store a correlation matrix (``heom`` is the shared reference).
-METHODS    = ("mkct", "bary", "fssh", "mash", "dmrg")
+METHODS    = ("pade", "bary", "fssh", "mash", "dmrg")
 # Basis: |0><0|, |0><1|, |1><0|, |1><1|
 basis_list = np.array([basis(2, (0, 0)), basis(2, (0, 1)),
                        basis(2, (1, 0)), basis(2, (1, 1))])

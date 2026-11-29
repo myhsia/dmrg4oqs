@@ -59,7 +59,7 @@ def _load(d: str, ref_d: str, group: str, names: list,
     return out
 
 
-def main(prefix: str, group: str = "mkct",
+def main(prefix: str, group: str = "pade",
          ref_dir: str = "./output/data",
          label: str = ""):
     names  = list(VARIANTS)
@@ -140,7 +140,7 @@ def main(prefix: str, group: str = "mkct",
             r"$\expval*{\sigma_x(t) \sigma_y(0)}$"][:len(rows)]
 
     ensure_dir("./output/figures")
-    name = group + "@" + prefix + ("_" + label if label else "")
+    name = "target-" + group + "@" + prefix + ("_" + label if label else "")
     with PdfPages("./output/figures/" + name + ".pdf") as pdf:
         # Figures 1-3. Population (two-window cut) + autocorrelation &
         # cross-correlation (standard single-window 4-grid).

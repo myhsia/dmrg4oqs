@@ -29,7 +29,7 @@ All code is under `source/`, the working directory for the drivers (paths such a
   `branch = component = ("00","01","10","11")`, `C(0) = I`).
 - `source/FIG0@corrmat.py`, `source/FIG4@robustness.py` — synced copies of the canonical
   figure scripts: `python FIG0@corrmat.py` draws the 4x4 `C_ij(t)` pages of every method found
-  here and `python FIG4@robustness.py` the `dmrg@<prefix>.pdf` comparison figure.  Both read the
+  here and `python FIG4@robustness.py` the `target-dmrg@<prefix>.pdf` comparison figure.  Both read the
   reference `corrmat_heom.npz` from the data root `./output/data` by default; this repository
   generates its own with `reference.py`, so no link is needed (`-ref DIR` points at another root).
 - `source/reference.py` — reference dynamics (qutip `HEOMSolver` for linear coupling; the extended
@@ -306,7 +306,7 @@ python dmrg.py A-base_line -geometry star -N 16 -nmax 16 -chi 64 -dt 0.025 \
        -t0 0 -t1 4 -nproc 4 -njobs 2             # four cases -> corrmat_dmrg_*
 python dmrg_error.py --cases qhm --window 4       # Frobenius table -> output/dmrg_error.{json,md}
 python FIG0@corrmat.py                            # corrmat-dmrg@<prefix>.pdf
-python FIG4@robustness.py                         # dmrg@<prefix>.pdf
+python FIG4@robustness.py                         # target-dmrg@<prefix>.pdf
 python check_bath.py -N 16 -nmax 16 -chi 96       # bath correlator against the analytic curve
 python library/dmrg/validation.py                 # regression suite (4 tests)
 ```

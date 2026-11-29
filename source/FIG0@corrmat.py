@@ -3,7 +3,7 @@
 
 Every method stores the same 4x4 matrix in the Liouville basis
 ``|0><0|, |0><1|, |1><0|, |1><1|`` (with ``C(0) = I``):
-``corrmat_mkct.npz`` (matrix MKCT), ``corrmat_fssh.npz`` and
+``corrmat_pade.npz`` (the Pade reconstruction), ``corrmat_fssh.npz`` and
 ``corrmat_mash.npz`` (merged surface-hopping archives), one matrix per case
 under the case name.  This runner draws the real (blue) and imaginary (red)
 parts of every element as a 4x4 grid of panels, one page per case, in the

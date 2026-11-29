@@ -1,10 +1,11 @@
 # %%
-"""The 4x4 basis-correlation page: one figure specification, two callers.
+"""The 4x4 basis-correlation page: one figure specification, three callers.
 
-``FIG0@corrmat.py`` draws one method's ``C_ij(t)`` grid, and
-``FIG9@bary_depth.py`` draws the *same* grid with one curve per moment depth.  The
-layout is therefore defined once, here, and both figures import it -- a copy would
-let the two drift apart at the first style change.
+``FIG0@corrmat.py`` draws one method's ``C_ij(t)`` grid, and the two convergence
+pages (``FIG2@pade_conv.py``, ``FIG8@bary_conv.py``) draw the *same* grid with one
+curve per order or per moment depth.  The layout is therefore defined once, here,
+and every caller imports it -- a copy would let them drift apart at the first
+style change.
 
 The page is the ``mkct.py`` basis grid, ``C_ij(t)`` for the four Liouville basis
 elements, with the real part blue and the imaginary part red (the SI convention),
@@ -35,29 +36,12 @@ YLIM = [-1, 1, 2]
 IM_ALPHA = 0.45
 
 
-def page(case: str, series: list, tf: float, parts = ("re", "im"),
-         ref = None, ref_label: str = "", tag: str = None, note: str = "",
-         legend: bool = True, fade_imag: bool = False):
-    """One 4x4 page of ``C[:, i, j]`` over any number of series.
+def _panels(axs, series, parts, ref, fade_imag, tf):
+    """Draw ``C[:, i, j]`` into a 4x4 array of axes; returns the corner badges.
 
-    ``series`` is a list of ``(t, C, color, linestyle, label)``; ``C`` is
-    ``(nt, 4, 4)`` on the basis grid and ``t`` its own axis (the caller passes one
-    grid per pair of axes).  ``parts`` selects which of the real and imaginary
-    parts are drawn -- the per-depth figure passes ``("re",)`` and ``("im",)`` on
-    two pages, because four series of both parts is eight lines per panel.
-
-    ``ref = (t_ref, C_ref)`` overlays the reference matrix in dashed black.
-    ``tag`` replaces the page's case label (default: the upper-cased case).
-    ``note`` is prepended to the key as a handle-less entry: it is where the
-    *fixed* variable of a controlled comparison is stated, inside the figure.
-    ``legend = False`` draws no key at all, for a figure whose key is its own
-    legend-bar page (``pltools.GridPlt._legend_bar``), and then ``tag`` is the only
-    thing the page carries on that line.
-
-    ``fade_imag`` draws both parts on one page: the real part solid and the
-    imaginary part in the same colour at ``IM_ALPHA``, so a controlled comparison
-    needs one body page instead of two.  The convention (solid Re, faded Im) is not
-    a label on the page -- it belongs in the caption.
+    The one place the panel style lives: ``page`` (a whole page) and
+    ``convergence`` (the same grid beside an error panel) both call it, so the two
+    cannot drift apart at a style change.
     """
     n = len(BASIS)
     for item in series:
@@ -66,19 +50,6 @@ def page(case: str, series: list, tf: float, parts = ("re", "im"),
             raise ValueError(
                 "the correlation-matrix archive must hold (Nt, %d, %d) arrays; "
                 "got %s." % (n, n, C.shape))
-    # Square panels: the height follows the cell width, with the same tight
-    # gaps as the combined bodies (wspace = hspace = 0.1).  The shared y-axis
-    # (identical -1/0/1 ticks everywhere) keeps tick labels on the left column
-    # only, so the narrow horizontal gap does not collide with the numbers.
-    left, right, top, bottom, gap = 0.09, 0.93, 0.93, 0.10, 0.1
-    cell = GridPlt.W * (right - left) / (n + (n - 1) * gap)
-    height = cell * (n + (n - 1) * gap) / (top - bottom)
-    fig, axs = plt.subplots(
-        n, n, sharex = True, sharey = True,
-        figsize = (GridPlt.W, height),
-        gridspec_kw = {"left": left, "right": right, "top": top,
-                       "bottom": bottom, "wspace": gap, "hspace": gap})
-    axs = np.atleast_2d(axs)
     xticks = np.linspace(0.0, tf, NTICKS)
     badges = []
     for i in range(n):
@@ -123,6 +94,44 @@ def page(case: str, series: list, tf: float, parts = ("re", "im"),
                 ax.tick_params(axis = "y", left = False, labelleft = False)
             if i < n - 1:
                 ax.tick_params(labelbottom = False, bottom = False)
+    return badges
+
+
+def page(case: str, series: list, tf: float, parts = ("re", "im"),
+         ref = None, ref_label: str = "", tag: str = None, note: str = "",
+         legend: bool = True, fade_imag: bool = False):
+    """One 4x4 page of ``C[:, i, j]`` over any number of series.
+
+    ``series`` is a list of ``(t, C, color, linestyle, label)``; ``C`` is
+    ``(nt, 4, 4)`` on the basis grid and ``t`` its own axis (the caller passes one
+    grid per pair of axes).  ``parts`` selects which of the real and imaginary
+    parts are drawn -- the per-depth figure passes ``("re",)`` and ``("im",)`` on
+    two pages, because four series of both parts is eight lines per panel.
+
+    ``ref = (t_ref, C_ref)`` overlays the reference matrix in dashed black.
+    ``tag`` replaces the page's case label (default: the upper-cased case).
+    ``note`` is prepended to the key as a handle-less entry: it is where the
+    *fixed* variable of a controlled comparison is stated, inside the figure.
+    ``legend = False`` draws no key at all, for a figure whose key is its own
+    legend-bar page (``pltools.GridPlt._legend_bar``), and then ``tag`` is the only
+    thing the page carries on that line.
+
+    ``fade_imag`` draws both parts on one page: the real part solid and the
+    imaginary part in the same colour at ``IM_ALPHA``, so a controlled comparison
+    needs one body page instead of two.  The convention (solid Re, faded Im) is not
+    a label on the page -- it belongs in the caption.
+    """
+    n = len(BASIS)
+    left, right, top, bottom, gap = 0.09, 0.93, 0.93, 0.10, 0.1
+    cell = GridPlt.W * (right - left) / (n + (n - 1) * gap)
+    height = cell * (n + (n - 1) * gap) / (top - bottom)
+    fig, axs = plt.subplots(
+        n, n, sharex = True, sharey = True,
+        figsize = (GridPlt.W, height),
+        gridspec_kw = {"left": left, "right": right, "top": top,
+                       "bottom": bottom, "wspace": gap, "hspace": gap})
+    axs = np.atleast_2d(axs)
+    badges = _panels(axs, series, parts, ref, fade_imag, tf)
     GridPlt._align_corner_badges(fig, badges)
     # Page tag (case) on the left, the key centred on the same line.  When the
     # caller states a control in ``note``, the two would collide at this width, so
@@ -157,5 +166,54 @@ def page(case: str, series: list, tf: float, parts = ("re", "im"),
                columnspacing = 1.2)
     fig.supxlabel("Time", y = 0.01, fontsize = 12)
     return fig
+
+# %%
+
+
+def convergence(case: str, series: list, tf: float, right, ref = None,
+                ref_label: str = "", tag: str = None,
+                parts = ("re", "im"), fade_imag: bool = False):
+    """The convergence page: the 4x4 grid on the left, an error panel on the right.
+
+    The same grid as :func:`page` -- the same ``_panels`` -- squeezed into the left
+    two thirds of a 16:9 body, with ``right(ax)`` drawing the error panel in the
+    remaining third.  The figure carries no key: the caller writes the 16:1 legend
+    bar as page 1 (``GridPlt._legend_bar``) and this as page 2, exactly as the
+    per-method comparison figures do, so one bar serves both pages of the family.
+
+    Returns ``(fig, handles, labels)``: the key for the bar, built in series order
+    and with the reference last.
+    """
+    n = len(BASIS)
+    fig = plt.figure(figsize = (GridPlt.W, GridPlt.H_BODY))
+    outer = fig.add_gridspec(1, 2, width_ratios = [2.05, 1.0], wspace = 0.24,
+                             left = 0.055, right = 0.955, top = 0.92,
+                             bottom = 0.13)
+    sub = outer[0].subgridspec(n, n, wspace = 0.1, hspace = 0.1)
+    axs = np.empty((n, n), dtype = object)
+    for i in range(n):
+        for j in range(n):
+            kw = {}
+            if j > 0:
+                kw["sharey"] = axs[i, 0]
+            if i > 0:
+                kw["sharex"] = axs[0, j]
+            axs[i, j] = fig.add_subplot(sub[i, j], **kw)
+    badges = _panels(axs, series, parts, ref, fade_imag, tf)
+    GridPlt._align_corner_badges(fig, badges)
+    right(fig.add_subplot(outer[1]))
+    fig.text(0.012, 0.962, r"\ttfamily " + (tag or case.upper()), fontsize = 11,
+             ha = "left", va = "center")
+    fig.canvas.draw()
+    x0 = axs[0, 0].get_position().x0
+    x1 = axs[0, n - 1].get_position().x1
+    fig.supxlabel("Time", x = 0.5 * (x0 + x1), y = 0.012, fontsize = 12)
+    handles = [Line2D([], [], color = c, ls = ls, lw = 1.3)
+               for (_t, _C, c, ls, _label) in series]
+    labels = [label for (_t, _C, _c, _ls, label) in series]
+    if ref is not None:
+        handles.append(Line2D([], [], color = REF_COLOR, ls = "--", lw = 1.3))
+        labels.append(ref_label)
+    return fig, handles, labels
 
 # %%

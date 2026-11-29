@@ -44,7 +44,7 @@ such as `./config` and `./output` are relative to it):
       reference.py                    # HEOM / extended-DEOM reference dynamics
       dmrg.py                    # MPS/tDMRG reference dynamics
       FIG0@corrmat.py            # 4x4 C_ij(t) pages (synced from mkct4oqs)
-      FIG4@robustness.py         # dmrg@<prefix>.pdf figure (synced from mkct4oqs)
+      FIG4@robustness.py         # target-dmrg@<prefix>.pdf figure (synced from mkct4oqs)
       environment.yaml           # conda environment (`dmrg`)
       requirements.txt
       config/                    # parameter files (shared, non-sensitive)
