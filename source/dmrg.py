@@ -118,7 +118,7 @@ def main(source: str, quantum: bool = True, anharm: bool = False,
     beta   = params["beta"]
     a = float(params["anharmon"]) * np.sqrt(7.0 / 6.0) if anharm else 0.0
     xlims = parse_xlims(params["xlims_calc"], reorder = True)
-    tf    = xlims_calc[0][1]
+    tf    = xlims[0][1]
     t0    = 0.0 if t0 is None else float(t0)
     t1    = tf if t1 is None else float(t1)
     state = (state or "").strip("'\"")
