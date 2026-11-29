@@ -3,7 +3,7 @@ from matplotlib.backends.backend_pdf import PdfPages
 import os, sys
 sys.path.append(os.path.join(os.path.dirname(__file__), "./library"))
 sys.pycache_prefix = os.path.abspath("./output/pycache")
-from pltools import GridPlt, parse_xlims
+from pltools import GridPlt, parse_xlims, parse_xlims_plot
 from corrmat import available_methods, observables, load_corrmat
 from fsutils import load_config, ensure_dir
 
@@ -76,7 +76,11 @@ def main(prefix: str, group: str = "mkct",
         return
 
     params = load_config(prefix)
-    xlims  = parse_xlims(params["xlims"], reorder = True)
+    xlims  = parse_xlims(params["xlims_calc"], reorder = True)
+    # Plotting windows (xlims_calc unless xlims_plot assigns two groups): the
+    # population page may show its own span, and the grid columns are then
+    # sized in proportion, so the page keeps one time scale.
+    pop_xlims, cor_xlims = parse_xlims_plot(params)
     # A cut config keeps the cut only for the population page; its correlation
     # and coherence pages draw one window over the full span, with the tick
     # spacing the config itself states (never a literal window here).
@@ -90,7 +94,7 @@ def main(prefix: str, group: str = "mkct",
         step      = (xlims[0][1] - xlims[0][0]) / xlims[1]
         std_xlims = [[lo, hi], max(2, int(round((hi - lo) / step)))]
     else:
-        std_xlims = xlims
+        std_xlims = cor_xlims
 
     # Linear coupling is compared against the standard HEOM; the quadratic case
     # against the extended DEOM (dissipaton) hierarchy.
@@ -155,6 +159,7 @@ def main(prefix: str, group: str = "mkct",
                 supxlabel = "Time",
                 xlims     = std_xlims,
                 pop_lines = None if two_windows else pop_lines,
+                pop_xlims = None if two_windows else pop_xlims,
                 plot_data = rows,
                 pdf = pdf, close_fig = True
             )

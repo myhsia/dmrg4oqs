@@ -58,7 +58,7 @@ def main(prefix: str, ref_dir: str = "./output/data", label: str = "",
     params = load_config(prefix)
     # The full computed window [0, tf] (not the cut of the dynamics figures);
     # ``tmax`` overrides it for runs that stop earlier (or go further).
-    tf = (parse_xlims(params["xlims"], reorder = True)[0][1]
+    tf = (parse_xlims(params["xlims_calc"], reorder = True)[0][1]
           if tmax is None else float(tmax))
     # Shared reference C(t) for the qhm page (harmonic bath only).
     ref, ref_label = None, ""

@@ -66,7 +66,7 @@ def main(prefix: str, corrmat: bool = False):
     epsilon       = params["epsilon"]
     beta          = params["beta"]
     anharmon      = float(params["anharmon"] * mp.sqrt(7/6))
-    xlims         = parse_xlims(params["xlims"], reorder = True)
+    xlims         = parse_xlims(params["xlims_calc"], reorder = True)
     ## 4.2 Rescale the parameters to avoid numerical issues
     beta /= rescale
     wC, Delta, epsilon, lambd, wB, anharmon = [x * rescale \

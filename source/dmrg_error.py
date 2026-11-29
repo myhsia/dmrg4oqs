@@ -84,13 +84,13 @@ def error(prefix, case, label = "", window = None):
     if got is None:
         return None
     t, C = got
-    tf = (parse_xlims(load_config(prefix)["xlims"], reorder = True)[0][1]
+    tf = (parse_xlims(load_config(prefix)["xlims_calc"], reorder = True)[0][1]
           if window is None else float(window))
     th, Ch = _ref(prefix)
     if th[-1] < tf * (1.0 - 1e-6):
         warnings.warn(
             f"[{prefix}] the HEOM reference reaches t={th[-1]:g} but the "
-            f"metric window is [0, {tf:g}] (config xlims); the missing range "
+            f"metric window is [0, {tf:g}] (config xlims_calc); the missing range "
             f"cannot be scored.", stacklevel = 2)
     win = t <= tf * (1.0 + 1e-9)
     if t[win][-1] < tf * (1.0 - 1e-6):
@@ -154,7 +154,7 @@ def main():
                 key = c if not label else f"{c}[{label}]"
                 rows[key] = {"E": float(got),
                              "tf": (float(parse_xlims(
-                                 load_config(prefix)["xlims"],
+                                 load_config(prefix)["xlims_calc"],
                                  reorder = True)[0][1])
                                  if args.window is None else float(args.window))}
     if os.path.exists(JSON):

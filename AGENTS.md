@@ -292,7 +292,7 @@ the five observables.
   `0.025 -> 3.75 %`, `0.0125 -> 3.77 %`); the limit is per-step bond truncation, *not* the
   exponential, which is exact to round-off at `dt = 0.05` (see the propagator section).
 - **`A-base_line_tf6`** is a **testing-only** config, absent from every `RUNLIST`: it inherits
-  `A-base_line` and cuts `xlims` to `[[0, 6], 2]`.  It serves the window/convergence checks, not
+  `A-base_line` and cuts `xlims_calc` to `[[0, 6], 2]`.  It serves the window/convergence checks, not
   the demo figures, because the DMRG reference is not stable over the longer window (see
   Validity).  It is synced from `mkct4oqs` with the rest of `source/config/`.
 - Coding style: see the maintainer's shared `repo-rules` skill.

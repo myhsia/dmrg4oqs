@@ -1,5 +1,5 @@
 """Filesystem and IO helpers: config loading, output writers and loaders."""
-import copy, glob, os, yaml
+import copy, glob, os, warnings, yaml
 import numpy as np
 from pathlib import Path
 import paths
@@ -35,16 +35,62 @@ def _merge(base, override):
 
 
 def parse_xlims(raw_xlims, reorder: bool = True):
-    """Normalize YAML ``xlims`` into ``[[x_lo, x_hi], x_step, ...]``.
+    """Normalize one YAML window block into ``[[x_lo, x_hi], x_step, ...]``.
 
-    When ``reorder`` is true and two windows are given, the two groups are
-    swapped so that ``xlims[0]`` is the larger (later) window, i.e.
+    ``raw_xlims`` is the value of ``xlims_calc`` or of one ``xlims_plot``
+    group.  When ``reorder`` is true and two windows are given, the two groups
+    are swapped so that ``xlims[0]`` is the larger (later) window, i.e.
     ``xlims[0][1]`` is the maximum time (used for the calculation range).
     """
     xlims = [tuple(x) if isinstance(x, list) else x for x in raw_xlims]
     if reorder and len(xlims) == 4:
         xlims = [xlims[2], xlims[3], xlims[0], xlims[1]]
     return xlims
+
+
+def parse_xlims_plot(params, reorder: bool = True):
+    """The two plotting windows of a config: ``(population, correlation)``.
+
+    ``xlims_calc`` is the calculation range and the plotting default.  The
+    optional ``xlims_plot`` block re-assigns the windows per page family:
+
+        xlims_plot:
+          - [[0, 32], 8]      # group 1: the population
+          - [[0, 24], 4]      # group 2: correlation and coherence
+
+    Both groups take the ``xlims_calc`` syntax (a window and its number of
+    tick pieces).  Without the block both families share ``xlims_calc``.
+
+    ``xlims_plot`` is display only: ``xlims_calc[0][1]`` stays the calculation
+    time, so a plotting window that reaches past it warns here --- the far part
+    of that panel would be blank.  A cut ``xlims_calc`` (4 entries) carries its
+    own two windows per page and rejects ``xlims_plot``, whose groups are
+    single windows.
+    """
+    calc = parse_xlims(params["xlims_calc"], reorder = reorder)
+    raw = params.get("xlims_plot")
+    if raw is None:
+        return calc, calc
+    if len(calc) != 2:
+        raise ValueError(
+            "xlims_plot needs a single-window xlims_calc (2 entries); a cut "
+            "config already assigns two windows per page")
+    if not isinstance(raw, (list, tuple)) or len(raw) != 2:
+        raise ValueError(
+            "xlims_plot must hold exactly two groups, "
+            "[[population window], [correlation window]]")
+    pop, cor = (parse_xlims(g, reorder = reorder) for g in raw)
+    for name, w in (("population", pop), ("correlation", cor)):
+        if len(w) != 2:
+            raise ValueError(
+                f"the {name} group of xlims_plot must be a single window "
+                f"(2 entries), got {len(w)}")
+        if w[0][1] > calc[0][1]:
+            warnings.warn(
+                f"xlims_plot's {name} window reaches t = {w[0][1]:g}, past "
+                f"xlims_calc's {calc[0][1]:g}; that panel is blank beyond "
+                f"{calc[0][1]:g}")
+    return pop, cor
 
 
 def _config_path(source, config_dir: str = None) -> str:

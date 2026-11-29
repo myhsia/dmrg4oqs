@@ -4,7 +4,7 @@ Pade_n: 11
 # Symbolic Moments
 epsilon: "*0.0"
 # MKCT Plotting
-xlims:
+xlims_calc:
   - [0, 36]
   - 4
 absradius: 3

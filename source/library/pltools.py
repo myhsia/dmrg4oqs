@@ -1,5 +1,5 @@
 import numpy as np
-from fsutils import parse_xlims  # re-exported: the figure scripts import it here
+from fsutils import parse_xlims, parse_xlims_plot  # re-exported: the figure scripts import them here
 import matplotlib
 import matplotlib.pyplot as plt
 from matplotlib.backends.backend_pdf import PdfPages
@@ -163,6 +163,13 @@ class GridPlt:
             if len(line) > 7:
                 return line[6]
         return None
+
+    @staticmethod
+    def _xticks(xlim) -> np.ndarray:
+        """The tick positions of one single window ``[[lo, hi], n_pieces]``."""
+        (lo, hi), n = xlim
+        step = (hi - lo) / n
+        return np.arange(lo, hi + step, step)
 
     @staticmethod
     def _cut_windows(xlims) -> tuple:
@@ -482,6 +489,7 @@ class GridPlt:
         xlims: list[tuple[float, float] | float],
         plot_data: list[list[PlotLine]],
         pop_lines: list[PlotLine] | None = None,
+        pop_xlims: list | None = None,
         pdf: PdfPages | None = None,
         close_fig: bool = True,
         emit_bar: bool = True,
@@ -493,7 +501,10 @@ class GridPlt:
             with a 2x2 grid (rows = Re/Im) for all quantities; returns
             ``(fig, axs)``. When ``pop_lines`` is given, the page instead holds
             a population panel on the left and the 2x2 grid on the right,
-            sharing one figure-level legend.
+            sharing one figure-level legend; the three columns are then sized in
+            proportion to their spans (the population's ``pop_xlims``, default
+            ``xlims``, and the grid's ``xlims``), so one time scale runs across
+            the page.
           - 4 entries ``[[x_lo, x_hi], step_lo, [x_lo2, x_hi2], step_hi2]``,
             given in calculation order (larger window first): one two-window
             figure per quantity in ``plot_data`` (rows = Re/Im, cols = the two
@@ -507,9 +518,8 @@ class GridPlt:
         two_windows = (len(xlims) == 4)
         if not two_windows:
             # 1. Unpack xlims cleanly
-            (x_min, x_max), x_step = xlims
-            xticks = np.arange(x_min, x_max + (x_max - x_min) / x_step,
-                              (x_max - x_min) / x_step)
+            (x_min, x_max), _ = xlims
+            xticks = GridPlt._xticks(xlims)
             if pop_lines is None:
                 nrow = len(plot_data)
                 fig, axs = GridPlt._new_grid(
@@ -530,9 +540,24 @@ class GridPlt:
                                   legend = False,
                                   pin_axes = [axs[0, 1], axs[-1, 1]])
                 return fig, axs
-            # Combined page: population (left) | 2x2 Re/Im grid (right)
+            # Combined page: population (left) | 2x2 Re/Im grid (right).  The
+            # population panel may show another window than the grid; the three
+            # columns are then sized in proportion to their spans, so the time
+            # axis keeps one scale across the page.
+            pop_window = xlims if pop_xlims is None else pop_xlims
+            if len(pop_window) != 2:
+                raise ValueError(
+                    "pop_xlims must be a single window (2 entries) on the "
+                    "combined page; a cut population needs a cut xlims")
+            (p_min, p_max), _ = pop_window
+            p_ticks = GridPlt._xticks(pop_window)
+            span_pop, span_cor = p_max - p_min, x_max - x_min
+            if min(span_pop, span_cor) <= 0:
+                raise ValueError(
+                    "the xlims/pop_xlims windows must have a positive span")
             fig = plt.figure(figsize = (GridPlt.W, GridPlt.H_BODY))
-            gs = fig.add_gridspec(2, 3, width_ratios = [1, 1, 1],
+            gs = fig.add_gridspec(2, 3,
+                                  width_ratios = [span_pop, span_cor, span_cor],
                                   wspace = 0.1, hspace = 0.1,
                                   left = 0.08, right = 0.92,
                                   top = 0.96, bottom = 0.12)
@@ -552,7 +577,7 @@ class GridPlt:
                 axs[0, col].xaxis.set_tick_params(labelbottom = False,
                                                   bottom = False)
             # Population panel (left)
-            GridPlt._pop_panel(ax_pop, pop_lines, (x_min, x_max), xticks)
+            GridPlt._pop_panel(ax_pop, pop_lines, (p_min, p_max), p_ticks)
             GridPlt._pop_split_labels(ax_pop, "left", 90)
             for ax in (axs[0, 1], axs[1, 1]):
                 GridPlt._pin_ylabel(ax, "right")

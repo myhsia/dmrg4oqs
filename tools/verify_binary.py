@@ -34,7 +34,7 @@ CONFIG = {
     "Pade_m": 9, "Pade_n": 14, "linear": True, "quadratic": False,
     "Delta": 0.5, "epsilon": 1.0, "beta": 0.6, "lambd": 0.4,
     "theta_B": 1.33, "wB": 1.0, "wC": 4.0, "anharmon": 0.4, "scale": 0.3,
-    "Cayley_depth": 16, "Cayley_orders": 16, "xlims": [[0, 12], 4],
+    "Cayley_depth": 16, "Cayley_orders": 16, "xlims_calc": [[0, 12], 4],
 }
 
 # Measured on macOS arm64 (Python 3.14.7, numpy 2.5.3/2.5.4) and reproduced on

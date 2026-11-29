@@ -31,7 +31,7 @@ wC: "/4.0"
 scale: "/10.0"
 # Dephasing window: many periods of the 2*epsilon oscillation plus the bath
 # memory, which decays on the 1/wC time scale.
-xlims:
+xlims_calc:
   - [0, 20]
   - 4
 absradius: 3

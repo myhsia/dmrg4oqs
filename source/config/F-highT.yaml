@@ -5,7 +5,7 @@ Pade_n: 14
 beta: "/4"
 scale: "/4"
 # MKCT Plotting
-xlims:
+xlims_calc:
   - [0, 36]
   - 4
 absradius: 3
