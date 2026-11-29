@@ -18,5 +18,10 @@ scale: 0.25
 xlims_calc:
   - [0, 36]
   - 4
+# Display only: the population panel and the correlation/coherence pages keep
+# different windows, so the combined page sizes its columns by their spans.
+xlims_plot:
+  - [[0, 32], 4]
+  - [[0, 24], 4]
 absradius: 3
 absbias: 0

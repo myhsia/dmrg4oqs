@@ -10,5 +10,7 @@ xlims_calc:
   - 4.5
   - [21.6, 36]
   - 2.4
+# Not inherited from A-base_line: this config keeps its own window.
+xlims_plot: null
 absradius: 3
 absbias: 0

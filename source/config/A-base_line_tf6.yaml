@@ -4,3 +4,5 @@ base: "A-base_line"
 xlims_calc:
   - [0, 6]
   - 2
+# The inherited population/correlation windows would overrun this 6-wide window.
+xlims_plot: null
