@@ -1,6 +1,6 @@
 base: "A-base_line"
-Pade_m: 3
-Pade_n: 9
+Pade_m: 5
+Pade_n: 10
 # Symbolic Moments
 linear: true
 quadratic: true
