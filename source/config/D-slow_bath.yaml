@@ -1,5 +1,5 @@
 base: "A-base_line"
-Pade_m: 7
+Pade_m: 9
 Pade_n: 14
 # Symbolic Moments
 wC: "/2"

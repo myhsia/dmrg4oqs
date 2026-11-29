@@ -1,9 +1,9 @@
 base: "A-base_line"
-Pade_m: 7
-Pade_n: 14
+Pade_m: 10
+Pade_n: 13
 # Symbolic Moments
-beta: "/4"
-scale: "/4"
+beta: "/2.5"
+scale: "/2.5"
 # MKCT Plotting
 xlims_calc:
   - [0, 16]

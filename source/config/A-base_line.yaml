@@ -1,13 +1,12 @@
 # Padé
-Pade_m: 7
+Pade_m: 10
 Pade_n: 13
-Nmax_Omega: 25
 # Symbolic Moments
 linear: true
 quadratic: false
 Delta: 1.0
 epsilon: 2.0
-beta: 0.6
+beta: 0.5
 lambd: 0.5
 theta_B: 1.33
 wB: 1.0
