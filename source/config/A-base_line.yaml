@@ -16,12 +16,10 @@ anharmon: 0.4
 scale: 0.25
 # MKCT Plotting
 xlims_calc:
-  - [0, 36]
+  - [0, 32]
   - 4
-# Display only: the population panel and the correlation/coherence pages keep
-# different windows, so the combined page sizes its columns by their spans.
 xlims_plot:
   - [[0, 32], 4]
-  - [[0, 24], 4]
+  - [[0, 24], 3]
 absradius: 3
 absbias: 0

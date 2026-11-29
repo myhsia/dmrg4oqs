@@ -5,9 +5,10 @@ Pade_n: 11
 epsilon: "*0.0"
 # MKCT Plotting
 xlims_calc:
-  - [0, 36]
+  - [0, 32]
   - 4
-# Not inherited from A-base_line: this config keeps its own window.
-xlims_plot: null
+xlims_plot:
+  - [[0, 32], 4]
+  - [[0, 24], 3]
 absradius: 3
 absbias: 0

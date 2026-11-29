@@ -6,9 +6,10 @@ wC: "*3"
 scale: "/3"
 # MKCT Plotting
 xlims_calc:
-  - [0, 36]
+  - [0, 48]
   - 4
-# Not inherited from A-base_line: this config keeps its own window.
-xlims_plot: null
+xlims_plot:
+  - [[0, 48], 4]
+  - [[0, 36], 3]
 absradius: 3
 absbias: 0
