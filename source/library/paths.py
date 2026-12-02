@@ -107,6 +107,44 @@ def n_cpus() -> int:
     return os.cpu_count() or 1
 
 
+def _sysctl(key: str) -> str:
+    """One ``sysctl -n`` value on macOS, or ``""``."""
+    try:
+        out = subprocess.run(["sysctl", "-n", key], capture_output = True,
+                             text = True, check = True).stdout
+        return " ".join(out.split())
+    except Exception:
+        return ""
+
+
+def cpu_model(cores: int | None = None) -> str:
+    """Chip and usable core count, e.g. ``Apple M1, 8 cores``.
+
+    Recorded with a benchmark so a figure can name the machine its CPU seconds
+    were measured on rather than the machine that draws it.  macOS and Linux
+    read different sources (``sysctl`` versus ``/proc/cpuinfo``); both are
+    *nix, so the fallback is ``platform.processor()``.  ``cores`` defaults to
+    :func:`n_cpus`, which honours a Slurm allocation.
+    """
+    try:
+        if sys.platform == "darwin":
+            chip = _sysctl("machdep.cpu.brand_string") or _sysctl("hw.model")
+        elif sys.platform.startswith("linux"):
+            chip = ""
+            with open("/proc/cpuinfo") as handle:
+                for line in handle:
+                    if line.lower().startswith("model name"):
+                        chip = line.split(":", 1)[1].strip()
+                        break
+            chip = " ".join(chip.split()) or platform.processor()
+        else:
+            chip = platform.processor() or platform.machine()
+    except Exception:
+        chip = platform.machine()
+    n = cores if cores is not None else n_cpus()
+    return f"{chip}, {n} cores"
+
+
 def _git_sha() -> str:
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     try:

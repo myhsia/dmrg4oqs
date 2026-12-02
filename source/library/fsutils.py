@@ -248,20 +248,28 @@ def moments_filename(method: str, projection: str = "matrix") -> str:
     return f"moments.{method}.{'scl' if projection == 'scalar' else 'mat'}.npz"
 
 
-def save_moments(path, series, timing: dict | None = None) -> list:
+TIMING_META = ("timing_host", "timing_date")
+
+
+def save_moments(path, series, timing: dict | None = None,
+                 host: str | None = None, date: str | None = None) -> list:
     """Save one moments array per case, each under its case name.
 
     ``series`` maps a case (``qhm``/``qah``/``chm``/``cah``) to its array; a
     scalar ``(n_moments,)`` or matrix ``(n_moments, d, d)`` complex array keeps
     its native shape (no flattening).  ``timing`` optionally maps a case to its
     ``(n_orders + 1, 3)`` array of ``[order, cpu_s, wall_s]`` (order 0 is the
-    setup), stored as ``timing_<case>``.
+    setup), stored as ``timing_<case>``; ``host`` and ``date`` name the machine
+    and the moment the benchmark finished, stored as ``timing_host`` and
+    ``timing_date`` so a figure can label the run rather than the machine that
+    draws it.
 
     With ``timing = None`` -- a run that forked workers, so its per-case CPU is
-    incomplete -- the ``timing_<case>`` entries already in the file are kept,
-    provided their order count still matches the series it is written with; a
-    benchmark is therefore never deleted by an ordinary re-run, and never
-    inherited by a run at a different depth.  Returns the case names kept.
+    incomplete -- the ``timing_*`` entries already in the file are kept,
+    provided their order count still matches the series it is written with,
+    and the host and date are kept with them: a benchmark is therefore never
+    deleted by an ordinary re-run, and never inherited by a run at a different
+    depth.  Returns the case names kept.
     """
     filepath = Path(path)
     ensure_dir(filepath.parent)
@@ -271,6 +279,8 @@ def save_moments(path, series, timing: dict | None = None) -> list:
         if filepath.exists():
             with np.load(filepath) as f:
                 for key in f.files:
+                    if key in TIMING_META:
+                        continue
                     if not key.startswith("timing_"):
                         continue
                     case = key[len("timing_"):]
@@ -279,9 +289,17 @@ def save_moments(path, series, timing: dict | None = None) -> list:
                             and int(arr[:, 0].max()) == len(data[case])):
                         data[key] = arr
                         kept.append(case)
+                if kept:
+                    for key in TIMING_META:
+                        if key in f.files:
+                            data[key] = np.asarray(f[key])
     else:
         for case, arr in timing.items():
             data[f"timing_{case}"] = np.asarray(arr, dtype = float)
+        if host:
+            data["timing_host"] = np.asarray(host)
+        if date:
+            data["timing_date"] = np.asarray(date)
     np.savez(filepath, **data)
     return sorted(kept)
 
@@ -299,10 +317,30 @@ def load_moments(path) -> dict:
 
 def load_timing(path) -> dict:
     """Load the per-case timing arrays ``{case: (n_orders + 1, 3)}`` from a
-    moments archive (columns ``order, cpu_s, wall_s``; row 0 is the setup)."""
+    moments archive (columns ``order, cpu_s, wall_s``; row 0 is the setup).
+
+    The ``timing_host``/``timing_date`` metadata is not a case and is left to
+    :func:`load_bench`."""
     with np.load(path) as f:
         return {k[len("timing_"):]: f[k] for k in f.files
-                if k.startswith("timing_")}
+                if k.startswith("timing_") and k not in TIMING_META}
+
+
+def load_bench(path) -> tuple:
+    """``(host, date)`` recorded with a benchmark, ``("", "")`` when absent.
+
+    ``host`` is the CPU model string and ``date`` the ISO finish time of the run
+    that measured the timings in this archive."""
+    host = date = ""
+    with np.load(path) as f:
+        for key in TIMING_META:
+            if key in f.files:
+                value = str(np.asarray(f[key]).item())
+                if key == "timing_host":
+                    host = value
+                else:
+                    date = value
+    return host, date
 
 
 def tab_str(s, N = 80, char = '=', border = '!'):
