@@ -248,7 +248,7 @@ def moments_filename(method: str, projection: str = "matrix") -> str:
     return f"moments.{method}.{'scl' if projection == 'scalar' else 'mat'}.npz"
 
 
-def save_moments(path, series, timing: dict | None = None) -> None:
+def save_moments(path, series, timing: dict | None = None) -> list:
     """Save one moments array per case, each under its case name.
 
     ``series`` maps a case (``qhm``/``qah``/``chm``/``cah``) to its array; a
@@ -256,13 +256,34 @@ def save_moments(path, series, timing: dict | None = None) -> None:
     its native shape (no flattening).  ``timing`` optionally maps a case to its
     ``(n_orders + 1, 3)`` array of ``[order, cpu_s, wall_s]`` (order 0 is the
     setup), stored as ``timing_<case>``.
+
+    With ``timing = None`` -- a run that forked workers, so its per-case CPU is
+    incomplete -- the ``timing_<case>`` entries already in the file are kept,
+    provided their order count still matches the series it is written with; a
+    benchmark is therefore never deleted by an ordinary re-run, and never
+    inherited by a run at a different depth.  Returns the case names kept.
     """
     filepath = Path(path)
     ensure_dir(filepath.parent)
     data = {str(k): np.asarray(v) for k, v in series.items()}
-    for case, arr in (timing or {}).items():
-        data[f"timing_{case}"] = np.asarray(arr, dtype = float)
+    kept = []
+    if timing is None:
+        if filepath.exists():
+            with np.load(filepath) as f:
+                for key in f.files:
+                    if not key.startswith("timing_"):
+                        continue
+                    case = key[len("timing_"):]
+                    arr = np.asarray(f[key], dtype = float)
+                    if (case in data and arr.ndim == 2 and arr.shape[1] == 3
+                            and int(arr[:, 0].max()) == len(data[case])):
+                        data[key] = arr
+                        kept.append(case)
+    else:
+        for case, arr in timing.items():
+            data[f"timing_{case}"] = np.asarray(arr, dtype = float)
     np.savez(filepath, **data)
+    return sorted(kept)
 
 
 def load_moments(path) -> dict:

@@ -22,6 +22,7 @@ matplotlib.rcParams.update({
     "lines.dotted_pattern":  [1.0, 2.65],
     "lines.dashdot_pattern": [6.4, 2.6, 1.0, 2.6],
     "axes.formatter.use_mathtext": True,
+    "savefig.transparent": True,
 })
 PlotLine: TypeAlias = (
     tuple[np.ndarray, np.ndarray, str, str, float, float, str]

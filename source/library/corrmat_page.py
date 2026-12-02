@@ -2,7 +2,7 @@
 """The 4x4 basis-correlation page: one figure specification, three callers.
 
 ``FIG0@corrmat.py`` draws one method's ``C_ij(t)`` grid, and the two convergence
-pages (``FIG2@pade_conv.py``, ``FIG8@bary_conv.py``) draw the *same* grid with one
+pages (``FIG2@pade_conv.py``, ``FIG6@bary_conv.py``) draw the *same* grid with one
 curve per order or per moment depth.  The layout is therefore defined once, here,
 and every caller imports it -- a copy would let them drift apart at the first
 style change.
