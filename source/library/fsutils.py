@@ -248,26 +248,28 @@ def moments_filename(method: str, projection: str = "matrix") -> str:
     return f"moments.{method}.{'scl' if projection == 'scalar' else 'mat'}.npz"
 
 
-TIMING_META = ("timing_host", "timing_date")
+TIMING_META = ("timing_host", "timing_start")
 
 
 def save_moments(path, series, timing: dict | None = None,
-                 host: str | None = None, date: str | None = None) -> list:
+                 host: str | None = None, start: str | None = None) -> list:
     """Save one moments array per case, each under its case name.
 
     ``series`` maps a case (``qhm``/``qah``/``chm``/``cah``) to its array; a
     scalar ``(n_moments,)`` or matrix ``(n_moments, d, d)`` complex array keeps
     its native shape (no flattening).  ``timing`` optionally maps a case to its
     ``(n_orders + 1, 3)`` array of ``[order, cpu_s, wall_s]`` (order 0 is the
-    setup), stored as ``timing_<case>``; ``host`` and ``date`` name the machine
-    and the moment the benchmark finished, stored as ``timing_host`` and
-    ``timing_date`` so a figure can label the run rather than the machine that
-    draws it.
+    setup), stored as ``timing_<case>``; ``host`` and ``start`` name the machine
+    and the instant the run began, stored as ``timing_host`` and ``timing_start``
+    so a figure can label the run rather than the machine that draws it.  It is
+    the start and not the end because the cases run in parallel and do not stop
+    together -- minutes to hours apart, across midnight for a long config --
+    while they all begin at the same moment.
 
     With ``timing = None`` -- a run that forked workers, so its per-case CPU is
     incomplete -- the ``timing_*`` entries already in the file are kept,
     provided their order count still matches the series it is written with,
-    and the host and date are kept with them: a benchmark is therefore never
+    and the host and start are kept with them: a benchmark is therefore never
     deleted by an ordinary re-run, and never inherited by a run at a different
     depth.  Returns the case names kept.
     """
@@ -298,8 +300,8 @@ def save_moments(path, series, timing: dict | None = None,
             data[f"timing_{case}"] = np.asarray(arr, dtype = float)
         if host:
             data["timing_host"] = np.asarray(host)
-        if date:
-            data["timing_date"] = np.asarray(date)
+        if start:
+            data["timing_start"] = np.asarray(start)
     np.savez(filepath, **data)
     return sorted(kept)
 
@@ -319,7 +321,7 @@ def load_timing(path) -> dict:
     """Load the per-case timing arrays ``{case: (n_orders + 1, 3)}`` from a
     moments archive (columns ``order, cpu_s, wall_s``; row 0 is the setup).
 
-    The ``timing_host``/``timing_date`` metadata is not a case and is left to
+    The ``timing_host``/``timing_start`` metadata is not a case and is left to
     :func:`load_bench`."""
     with np.load(path) as f:
         return {k[len("timing_"):]: f[k] for k in f.files
@@ -327,11 +329,12 @@ def load_timing(path) -> dict:
 
 
 def load_bench(path) -> tuple:
-    """``(host, date)`` recorded with a benchmark, ``("", "")`` when absent.
+    """``(host, start)`` recorded with a benchmark, ``("", "")`` when absent.
 
-    ``host`` is the CPU model string and ``date`` the ISO finish time of the run
-    that measured the timings in this archive."""
-    host = date = ""
+    ``host`` is the CPU model string and ``start`` the ISO instant the run that
+    measured these timings began (the cases run in parallel and do not stop
+    together, so the start is their common time)."""
+    host = start = ""
     with np.load(path) as f:
         for key in TIMING_META:
             if key in f.files:
@@ -339,8 +342,8 @@ def load_bench(path) -> tuple:
                 if key == "timing_host":
                     host = value
                 else:
-                    date = value
-    return host, date
+                    start = value
+    return host, start
 
 
 def tab_str(s, N = 80, char = '=', border = '!'):
