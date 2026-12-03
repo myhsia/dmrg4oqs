@@ -39,6 +39,11 @@ class GridPlt:
     # subscript ``y``) cannot shift the label the way extent-based alignment
     # does; matplotlib's automatic label placement is bypassed entirely.
     LABEL_BASE_PT = 10.3
+
+    #: Colour-bar thickness (inches) of a side matrix panel: a square matrix
+    #: (data aspect 1) takes the thickest bar, an elongated one the thinnest.
+    BAR_IN_MIN = 0.1
+    BAR_IN_MAX = 0.3
     # Figure width/heights (in): 16:1 legend bar, 16:9 legend-free bodies,
     # 16:10 (8:5) kernel page (which carries its own legend).
     W        = 7.2
@@ -77,6 +82,18 @@ class GridPlt:
                 if np.isfinite(r["E"]) and r["E"] > 0]
         vmin = float(min(vals))
         return vmin, vmin + GridPlt.ERROR_DECADES
+
+    @staticmethod
+    def panel_bar_height(aspect: float) -> float:
+        """Colour-bar thickness (inches) for a side matrix of data ``aspect``.
+
+        ``aspect`` is the matrix's ``dy / dx``; thickness follows the
+        *squareness* ``min(aspect, 1 / aspect)``, so a 1:1 matrix takes the
+        thickest bar (``BAR_IN_MAX``) and an elongated one the thinnest
+        (``BAR_IN_MIN``), spending the panel's slack where it is free.
+        """
+        squareness = min(aspect, 1.0 / aspect)
+        return GridPlt.BAR_IN_MIN + (GridPlt.BAR_IN_MAX - GridPlt.BAR_IN_MIN) * squareness
 
     @staticmethod
     def matrix_panel(ax, rows, vmin: float, vmax: float,

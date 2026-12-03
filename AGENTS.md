@@ -253,8 +253,11 @@ repository keeps **synced copies** so that a public clone and the CI work withou
 The latest sync adds `GridPlt._pin_xlabel` to the synced `pltools.py` (a baseline-pinned
 x-label, used by the canonical Padé figure); it is unused in this repository.  The same synced file
 also carries the error-matrix helpers `GridPlt.log_range` (log-colour limits, `ERROR_DECADES`
-decades wide), `GridPlt.matrix_panel` (one `m`/`n` matrix into an axes) and the `inline` mode of
+decades wide), `GridPlt.matrix_panel` (one `m`/`n` matrix into an axes), `GridPlt.panel_bar_height`
+(a colour bar's thickness from the matrix aspect) and the `inline` mode of
 `GridPlt._pin_xlabel` (an x-label centred in the tick row), unused here as well.
+`corrmat_page.convergence` also takes `panel_aspect`, which sizes the side column to the data
+instead of to a flat share; no caller here passes it.
 
 > **Sync reminder.**  After changing any of them in `mkct4oqs`, run
 > `bash tools/sync_from_mkct.sh` here, then commit and push.  `sh4oqs` mirrors the same pieces
@@ -413,10 +416,14 @@ built there and one platform set is kept across the three repositories.
   uploads it with `source/config`, extracts in `~/oqs-bin` with up to three attempts, runs
   `--version` and the verifier there and closes the connection.  Manual only.
 
-**The rule.**  A *fundamental* change (driver, shared library, config, requirements) is not
+**The rule.**  A *fundamental* change is one that can change what the frozen bundle **computes or
+writes** (the `.npz` path): the driver the bundle freezes, a library module on its import graph, a
+`config/`, or the requirements.  It is not
 finished until the `bin-<sha7>` release exists for that commit and `fetch-binaries.sh` has
-downloaded it with a passing numeric check; `*.md` is not fundamental.  Report the sha and the
-verification line.
+downloaded it with a passing numeric check.  `*.md` is not fundamental, and neither is plotting or
+layout (`source/FIG*.py`, `library/pltools.py`, `library/corrmat.py`, `library/corrmat_page.py`,
+`library/mre.py`): those are verified locally (regenerate the PDF, `latexmk` 0 overfull / 0
+undefined) and build nothing.  Report the sha and the verification line.
 
 On the cluster: extract `dist/dmrg-linux-x64.tar.gz` and the configs in the home directory, then
 `python3 verify_binary.py dmrg dmrg/dmrg` once on the login node and `./dmrg/dmrg A-base_line -geometry star …`

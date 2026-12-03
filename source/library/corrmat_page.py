@@ -172,24 +172,46 @@ def page(case: str, series: list, tf: float, parts = ("re", "im"),
 
 def convergence(case: str, series: list, tf: float, right, ref = None,
                 ref_label: str = "", tag: str = None,
-                parts = ("re", "im"), fade_imag: bool = False):
+                parts = ("re", "im"), fade_imag: bool = False,
+                panel_aspect: float | None = None, bar: bool = True):
     """The convergence page: the 4x4 grid on the left, an error panel on the right.
 
     The same grid as :func:`page` -- the same ``_panels`` -- squeezed into the left
-    two thirds of a 16:9 body, with ``right(ax)`` drawing the error panel in the
-    remaining third.  The figure carries no key: the caller writes the 16:1 legend
-    bar as page 1 (``GridPlt._legend_bar``) and this as page 2, exactly as the
-    per-method comparison figures do, so one bar serves both pages of the family.
+    two thirds of a 16:9 body, with ``right(ax, cax)`` drawing the error panel in
+    the remaining third.  The figure carries no key: the caller writes the 16:1
+    legend bar as page 1 (``GridPlt._legend_bar``) and this as page 2, exactly as
+    the per-method comparison figures do, so one bar serves both pages of the family.
+
+    ``panel_aspect`` is the panel's data ``dy / dx``.  When given, the column is
+    sized to it instead of to a flat share: the panel's **top** edge lands on the
+    grid's top spine, its colour bar (thickness ``GridPlt.panel_bar_height``)
+    sits flush with the grid's bottom spine, and the cells stay square, so the
+    column has no dead space above or below.  ``cax`` is that bar's axes (``None``
+    when ``bar`` is off), and the grid gives up whatever width the square needs.
 
     Returns ``(fig, handles, labels)``: the key for the bar, built in series order
     and with the reference last.
     """
     n = len(BASIS)
     fig = plt.figure(figsize = (GridPlt.W, GridPlt.H_BODY))
-    outer = fig.add_gridspec(1, 2, width_ratios = [2.05, 1.0], wspace = 0.24,
-                             left = 0.055, right = 0.955, top = 0.92,
-                             bottom = 0.13)
-    sub = outer[0].subgridspec(n, n, wspace = 0.1, hspace = 0.1)
+    left, rightm, top, bot = 0.055, 0.955, 0.92, 0.13
+    if panel_aspect is None:
+        outer = fig.add_gridspec(1, 2, width_ratios = [2.05, 1.0], wspace = 0.24,
+                                 left = left, right = rightm, top = top,
+                                 bottom = bot)
+        sub = outer[0].subgridspec(n, n, wspace = 0.1, hspace = 0.1)
+    else:
+        # Reserve the column from the data aspect, then hand the grid the rest.
+        cb_in = GridPlt.panel_bar_height(panel_aspect) if bar else 0.0
+        # The gap clears the 12 pt x-tick row (and the inline ``m`` in it).
+        gap_in = 0.22 if bar else 0.0
+        h_in = (top - bot) * fig.get_figheight() - cb_in - gap_in
+        w_frac = h_in / panel_aspect / fig.get_figwidth()
+        w_frac = min(w_frac, 0.50)
+        sub = fig.add_gridspec(n, n, left = left,
+                               right = rightm - w_frac - 0.035,
+                               top = top, bottom = bot,
+                               wspace = 0.1, hspace = 0.1)
     axs = np.empty((n, n), dtype = object)
     for i in range(n):
         for j in range(n):
@@ -201,7 +223,15 @@ def convergence(case: str, series: list, tf: float, right, ref = None,
             axs[i, j] = fig.add_subplot(sub[i, j], **kw)
     badges = _panels(axs, series, parts, ref, fade_imag, tf)
     GridPlt._align_corner_badges(fig, badges)
-    right(fig.add_subplot(outer[1]))
+    if panel_aspect is None:
+        right(fig.add_subplot(outer[1]), None)
+    else:
+        px0 = rightm - w_frac
+        fh = fig.get_figheight()
+        ax_panel = fig.add_axes([px0, bot + (cb_in + gap_in) / fh,
+                                 w_frac, h_in / fh])
+        cax = fig.add_axes([px0, bot, w_frac, cb_in / fh]) if bar else None
+        right(ax_panel, cax)
     fig.text(0.012, 0.962, r"\ttfamily " + (tag or case.upper()), fontsize = 11,
              ha = "left", va = "center")
     fig.canvas.draw()

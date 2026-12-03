@@ -41,13 +41,49 @@ env:
   PBS_VERSION: "3.14.10"
 
 jobs:
+  frozen:
+    name: Frozen paths?
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      build: ${{ steps.check.outputs.build }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 0          # tags and history for the diff below
+      - name: Did anything on the bundle's graph change?
+        id: check
+        run: |
+          # A plotting/layout commit cannot alter what the frozen bundle computes
+          # or writes, so it builds nothing.  Any other change under source/ does.
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "build=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          base=$(git tag --list 'bin-*' --sort=-creatordate | head -1)
+          if [ -z "$base" ]; then
+            echo "build=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          changed=$(git diff --name-only "$base" HEAD -- source \
+                    | grep -vE '^source/(FIG[^/]*\.py|library/(pltools|corrmat|corrmat_page|mre)\.py)$' \
+                    || true)
+          if [ -z "$changed" ]; then
+            echo "build=false" >> "$GITHUB_OUTPUT"
+            echo "only plotting/layout changed since $base; no bundle to rebuild"
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+            printf 'frozen path changed:\n%s\n' "$changed"
+          fi
+
   release:
     name: Release bin-<sha7>
+    needs: frozen
     if: >
-      github.event_name == 'workflow_dispatch' ||
+      needs.frozen.outputs.build == 'true' &&
+      (github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.event == 'push' &&
-       github.event.workflow_run.head_branch == 'main')
+       github.event.workflow_run.head_branch == 'main'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
