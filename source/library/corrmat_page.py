@@ -40,12 +40,15 @@ PANEL_TICK_ROW_IN = 0.22
 PANEL_BAR_PAD_IN = 0.08
 
 
-def _panels(axs, series, parts, ref, fade_imag, tf):
+def _panels(axs, series, parts, ref, fade_imag, tf, xticks = None):
     """Draw ``C[:, i, j]`` into a 4x4 array of axes; returns the corner badges.
 
     The one place the panel style lives: ``page`` (a whole page) and
     ``convergence`` (the same grid beside an error panel) both call it, so the two
     cannot drift apart at a style change.
+
+    ``xticks`` overrides the default five evenly spaced ticks, so a page can use
+    the tick spacing of the dynamics figures (``GridPlt._xticks``).
     """
     n = len(BASIS)
     for item in series:
@@ -54,7 +57,8 @@ def _panels(axs, series, parts, ref, fade_imag, tf):
             raise ValueError(
                 "the correlation-matrix archive must hold (Nt, %d, %d) arrays; "
                 "got %s." % (n, n, C.shape))
-    xticks = np.linspace(0.0, tf, NTICKS)
+    xticks = (np.linspace(0.0, tf, NTICKS) if xticks is None
+              else np.asarray(xticks, dtype = float))
     badges = []
     for i in range(n):
         for j in range(n):
@@ -103,7 +107,7 @@ def _panels(axs, series, parts, ref, fade_imag, tf):
 
 def page(case: str, series: list, tf: float, parts = ("re", "im"),
          ref = None, ref_label: str = "", tag: str = None, note: str = "",
-         legend: bool = True, fade_imag: bool = False):
+         legend: bool = True, fade_imag: bool = False, xticks = None):
     """One 4x4 page of ``C[:, i, j]`` over any number of series.
 
     ``series`` is a list of ``(t, C, color, linestyle, label)``; ``C`` is
@@ -135,7 +139,7 @@ def page(case: str, series: list, tf: float, parts = ("re", "im"),
         gridspec_kw = {"left": left, "right": right, "top": top,
                        "bottom": bottom, "wspace": gap, "hspace": gap})
     axs = np.atleast_2d(axs)
-    badges = _panels(axs, series, parts, ref, fade_imag, tf)
+    badges = _panels(axs, series, parts, ref, fade_imag, tf, xticks)
     GridPlt._align_corner_badges(fig, badges)
     # Page tag (case) on the left, the key centred on the same line.  When the
     # caller states a control in ``note``, the two would collide at this width, so
@@ -177,7 +181,8 @@ def page(case: str, series: list, tf: float, parts = ("re", "im"),
 def convergence(case: str, series: list, tf: float, right, ref = None,
                 ref_label: str = "", tag: str = None,
                 parts = ("re", "im"), fade_imag: bool = False,
-                panel_aspect: float | None = None, bar: bool = True):
+                panel_aspect: float | None = None, bar: bool = True,
+                xticks = None):
     """The convergence page: the 4x4 grid on the left, an error panel on the right.
 
     The same grid as :func:`page` -- the same ``_panels`` -- squeezed into the left
@@ -226,7 +231,7 @@ def convergence(case: str, series: list, tf: float, right, ref = None,
             if i > 0:
                 kw["sharex"] = axs[0, j]
             axs[i, j] = fig.add_subplot(sub[i, j], **kw)
-    badges = _panels(axs, series, parts, ref, fade_imag, tf)
+    badges = _panels(axs, series, parts, ref, fade_imag, tf, xticks)
     GridPlt._align_corner_badges(fig, badges)
     if panel_aspect is None:
         right(fig.add_subplot(outer[1]), None)

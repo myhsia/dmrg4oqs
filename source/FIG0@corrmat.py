@@ -25,7 +25,7 @@ from matplotlib.backends.backend_pdf import PdfPages
 from matplotlib.lines import Line2D
 sys.path.append(os.path.join(os.path.dirname(__file__), "./library"))
 sys.pycache_prefix = os.path.abspath("./output/pycache")
-from pltools import GridPlt, parse_xlims
+from pltools import GridPlt, parse_xlims, parse_xlims_plot
 from fsutils import ensure_dir, load_config
 from corrmat import available_methods, load_corrmat
 from corrmat_page import page
@@ -56,10 +56,19 @@ def main(prefix: str, ref_dir: str = "./output/data", label: str = "",
     """
     d = "./output/data/" + prefix + "/"
     params = load_config(prefix)
-    # The full computed window [0, tf] (not the cut of the dynamics figures);
-    # ``tmax`` overrides it for runs that stop earlier (or go further).
-    tf = (parse_xlims(params["xlims_calc"], reorder = True)[0][1]
-          if tmax is None else float(tmax))
+    # The window is the correlation/coherence one (``xlims_plot``'s second
+    # group), with the dynamics figures' tick spacing, so the page stops where
+    # the dynamics stop instead of running into the converged tail.  A cut
+    # config keeps its full computed width, since its pages are not cut;
+    # ``tmax`` overrides either.
+    _, cor = parse_xlims_plot(params)
+    if tmax is not None:
+        tf, page_ticks = float(tmax), None
+    elif len(cor) == 2:
+        tf, page_ticks = cor[0][1], GridPlt._xticks(cor)
+    else:
+        tf = parse_xlims(params["xlims_calc"], reorder = True)[0][1]
+        page_ticks = None
     # Shared reference C(t) for the qhm page (harmonic bath only).
     ref, ref_label = None, ""
     ref_series = load_corrmat(os.path.join(ref_dir, prefix), "heom")
@@ -80,7 +89,7 @@ def main(prefix: str, ref_dir: str = "./output/data", label: str = "",
                 t, C = series[case]
                 fig = page(case, [(t, C, None, "-", "")], tf,
                            ref = ref if case == "qhm" else None,
-                           ref_label = ref_label)
+                           ref_label = ref_label, xticks = page_ticks)
                 pdf.savefig(fig)
                 plt.close(fig)
 
