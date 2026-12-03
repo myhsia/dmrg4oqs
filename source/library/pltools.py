@@ -297,16 +297,19 @@ class GridPlt:
 
     @staticmethod
     def _pin_xlabel(ax, side: str | None = None,
-                    offset_pt: float | None = None) -> None:
+                    offset_pt: float | None = None,
+                    inline: bool = False) -> None:
         """Pin ``ax``'s x-label ``offset_pt`` points below (or above) the
         bounding box of its tick labels.
 
         An x-label has no spine to hug: the tick numbers occupy that region, so
         the reference edge is the tick labels' outer bounding box, not the axis.
+        ``inline`` instead centres the label vertically **in** that row, the x
+        counterpart of :meth:`_pin_ylabel`, so it rides between the end tick
+        numbers and costs no extra height; ``offset_pt`` is then ignored.
         """
         lbl = ax.xaxis.get_label()
         lbl.set_rotation_mode("anchor")
-        lbl.set_va("baseline")
         lbl.set_ha("center")
         side = side or ax.xaxis.get_label_position()
         fig = ax.figure
@@ -320,8 +323,13 @@ class GridPlt:
         else:
             ext = ax.get_window_extent(r)
             edge = ext.y0 if side == "bottom" else ext.y1
-        dy = (offset_pt or GridPlt.LABEL_BASE_PT) * fig.dpi / 72
-        y_disp = edge - dy if side == "bottom" else edge + dy
+        if inline and boxes:
+            lbl.set_va("center")
+            y_disp = 0.5 * (min(b.y0 for b in boxes) + max(b.y1 for b in boxes))
+        else:
+            lbl.set_va("baseline")
+            dy = (offset_pt or GridPlt.LABEL_BASE_PT) * fig.dpi / 72
+            y_disp = edge - dy if side == "bottom" else edge + dy
         ax.xaxis.set_label_coords(
             0.5, ax.transAxes.inverted().transform((0, y_disp))[1])
         fig.canvas.draw()
