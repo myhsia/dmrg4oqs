@@ -255,7 +255,8 @@ x-label, used by the canonical Padé figure); it is unused in this repository.  
 also carries the error-matrix helpers `GridPlt.log_range` (log-colour limits, `ERROR_DECADES`
 decades wide), `GridPlt.matrix_panel` (one `m`/`n` matrix into an axes), `GridPlt.panel_bar_height`
 (a colour bar's thickness from the matrix aspect) and the `inline` mode of
-`GridPlt._pin_xlabel` (an x-label centred in the tick row), unused here as well.
+`GridPlt._pin_xlabel` (an x-label centred in the tick row), unused here as well.  The key bar
+(`_legend_bar`) keeps its legend border but no fill, so a slide background reads through.
 `corrmat_page.convergence` also takes `panel_aspect`, which sizes the side column to the data
 instead of to a flat share, and draws no case tag when `tag = None`; no caller here
 uses either.

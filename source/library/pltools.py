@@ -429,10 +429,11 @@ class GridPlt:
         """Save a 7.2x0.45 (16:1) legend-only page spanning ``x0..x1`` (figure
         fraction), so it lines up with the 7.2-in-wide body when included."""
         fig = plt.figure(figsize = (GridPlt.W, GridPlt.H_BAR))
+        kw = dict(frameon = True, facecolor = "none")
+        kw.update(legend_kwargs or {})
         fig.legend(handles, labels, loc = 'center', mode = 'expand',
                    borderaxespad = 0, ncol = len(labels),
-                   bbox_to_anchor = (x0, 0.0, x1 - x0, 1.0),
-                   **(legend_kwargs or {}))
+                   bbox_to_anchor = (x0, 0.0, x1 - x0, 1.0), **kw)
         if pdf is not None:
             pdf.savefig(fig)
         if close_fig:
