@@ -237,8 +237,9 @@ def convergence(case: str, series: list, tf: float, right, ref = None,
                                  w_frac, h_in / fh])
         cax = fig.add_axes([px0, bot, w_frac, cb_in / fh]) if bar else None
         right(ax_panel, cax)
-    fig.text(0.012, 0.962, r"\ttfamily " + (tag or case.upper()), fontsize = 11,
-             ha = "left", va = "center")
+    if tag is not None:
+        fig.text(0.012, 0.962, r"\ttfamily " + (tag or case.upper()), fontsize = 11,
+                 ha = "left", va = "center")
     fig.canvas.draw()
     x0 = axs[0, 0].get_position().x0
     x1 = axs[0, n - 1].get_position().x1

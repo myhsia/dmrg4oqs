@@ -257,7 +257,8 @@ decades wide), `GridPlt.matrix_panel` (one `m`/`n` matrix into an axes), `GridPl
 (a colour bar's thickness from the matrix aspect) and the `inline` mode of
 `GridPlt._pin_xlabel` (an x-label centred in the tick row), unused here as well.
 `corrmat_page.convergence` also takes `panel_aspect`, which sizes the side column to the data
-instead of to a flat share; no caller here passes it.
+instead of to a flat share, and draws no case tag when `tag = None`; no caller here
+uses either.
 
 > **Sync reminder.**  After changing any of them in `mkct4oqs`, run
 > `bash tools/sync_from_mkct.sh` here, then commit and push.  `sh4oqs` mirrors the same pieces
