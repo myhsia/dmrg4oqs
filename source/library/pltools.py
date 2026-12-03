@@ -43,7 +43,7 @@ class GridPlt:
     #: Colour-bar thickness (inches) of a side matrix panel: a square matrix
     #: (data aspect 1) takes the thickest bar, an elongated one the thinnest.
     BAR_IN_MIN = 0.1
-    BAR_IN_MAX = 0.3
+    BAR_IN_MAX = 0.2
     # Figure width/heights (in): 16:1 legend bar, 16:9 legend-free bodies,
     # 16:10 (8:5) kernel page (which carries its own legend).
     W        = 7.2
