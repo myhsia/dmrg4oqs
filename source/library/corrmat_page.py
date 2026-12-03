@@ -34,6 +34,10 @@ NTICKS = 5
 YLIM = [-1, 1, 2]
 #: Opacity of the imaginary part when both parts share one page.
 IM_ALPHA = 0.45
+#: Vertical clearance of a side panel's colour bar from its x-tick row, inches:
+#: the 12 pt row itself (which also carries an inline ``m``) plus white space.
+PANEL_TICK_ROW_IN = 0.22
+PANEL_BAR_PAD_IN = 0.08
 
 
 def _panels(axs, series, parts, ref, fade_imag, tf):
@@ -203,8 +207,9 @@ def convergence(case: str, series: list, tf: float, right, ref = None,
     else:
         # Reserve the column from the data aspect, then hand the grid the rest.
         cb_in = GridPlt.panel_bar_height(panel_aspect) if bar else 0.0
-        # The gap clears the 12 pt x-tick row (and the inline ``m`` in it).
-        gap_in = 0.22 if bar else 0.0
+        # The gap clears the 12 pt x-tick row (and the inline ``m`` in it), then
+        # keeps the bar that far again in white space.
+        gap_in = PANEL_TICK_ROW_IN + PANEL_BAR_PAD_IN if bar else 0.0
         h_in = (top - bot) * fig.get_figheight() - cb_in - gap_in
         w_frac = h_in / panel_aspect / fig.get_figwidth()
         w_frac = min(w_frac, 0.50)
