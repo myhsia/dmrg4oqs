@@ -27,11 +27,6 @@ All code is under `source/`, the working directory for the drivers (paths such a
   correlation matrix per case (`corrmat_dmrg_<case>[-<tag>].npz`) and, after a complete
   `-case all` run, the grouped `corrmat_dmrg.npz` (one matrix per case,
   `branch = component = ("00","01","10","11")`, `C(0) = I`).
-- `source/FIG0@corrmat.py`, `source/FIG4@robustness.py` — synced copies of the canonical
-  figure scripts: `python FIG0@corrmat.py` draws the 4x4 `C_ij(t)` pages of every method found
-  here and `python FIG4@robustness.py` the `target-dmrg@<prefix>.pdf` comparison figure.  Both read the
-  reference `corrmat_heom.npz` from the data root `./output/data` by default; this repository
-  generates its own with `reference.py`, so no link is needed (`-ref DIR` points at another root).
 - `source/reference.py` — reference dynamics (qutip `HEOMSolver` for linear coupling; the extended
   DEOM, i.e. the dissipaton hierarchy, in `library/extended_deom.py` for quadratic coupling), writing
   only the basis correlation matrix `output/data/<prefix>/corrmat_heom.npz` (one `(t, C)` pair
@@ -63,9 +58,8 @@ no script reads them, and they are archived out of `output/data/<prefix>/`.
 - Run every command from `source/` with the environment active; the drivers resolve `./config`,
   `./output` and `../../mkct4oqs/...` relative to it.
 - Entry points: `dmrg.py` (dynamics), `reference.py` (HEOM / extended DEOM), `dmrg_error.py`
-  (score), `FIG0@corrmat.py` / `FIG4@robustness.py` (figures), `check_bath.py` and
-  `library/dmrg/validation.py` (validation).  Data land in `output/data/<prefix>/`, figures in
-  `output/figures/`; both are gitignored.
+  (score), `check_bath.py` and `library/dmrg/validation.py` (validation).  Data land in
+  `output/data/<prefix>/` (gitignored); plotting lives only in the companion `talks` repository.
 
 ## Method
 
@@ -247,25 +241,15 @@ itself against `sum_j c_j^2 (1/2) coth(beta w_j/2) cos(w_j t)`.
 ## Shared pieces (mirrored from `mkct4oqs`)
 
 The **canonical** `source/reference.py`, `source/config/`, and
-`source/library/{qutils,fsutils,pltools,paths,extended_deom,mre,corrmat}.py` live in the private `mkct4oqs`
-repository.  This
+`source/library/{qutils,fsutils,paths,extended_deom,mre,corrmat}.py` live in the `mkct4oqs`
+repository; plotting scripts and plotting modules live only in `talks`.  This
 repository keeps **synced copies** so that a public clone and the CI work without a token.
-The latest sync adds `GridPlt._pin_xlabel` to the synced `pltools.py` (a baseline-pinned
-x-label, used by the canonical Padé figure); it is unused in this repository.  The same synced file
-also carries the error-matrix helpers `GridPlt.log_range` (log-colour limits, `ERROR_DECADES`
-decades wide), `GridPlt.matrix_panel` (one `m`/`n` matrix into an axes), `GridPlt.panel_bar_height`
-(a colour bar's thickness from the matrix aspect) and the `inline` mode of
-`GridPlt._pin_xlabel` (an x-label centred in the tick row), unused here as well.  The key bar
-(`_legend_bar`) keeps its legend border but no fill, so a slide background reads through.
-`corrmat_page.convergence` also takes `panel_aspect`, which sizes the side column to the data
-instead of to a flat share, and draws no case tag when `tag = None`; no caller here
-uses either.
 
-> **Sync reminder.**  After changing any of them in `mkct4oqs`, run
+> **Sync reminder.**  After changing any compute piece in `mkct4oqs`, run
 > `bash tools/sync_from_mkct.sh` here, then commit and push.  `sh4oqs` mirrors the same pieces
-> and needs the same sync.  The synced `tools/link_heom.sh` is the no-op case here: this
-> repository generates the reference itself with `reference.py`, so it holds the real
-> `corrmat_heom.npz` archives and `FIG0`/`FIG4` read them from `./output/data`.
+> and needs the same sync.  Plotting code is not synced here; it lives in `talks`.
+> The synced `tools/link_heom.sh` is the no-op case here: this repository generates the
+> reference itself with `reference.py`.
 
 `fsutils.py` also carries the grouped-archive writer/loader (`save_group`/`load_group`) used by
 the reference (`corrmat_heom.npz`) and the companion's MKCT results: one entry per case under its
@@ -311,8 +295,6 @@ python reference.py -prefix A-base_line          # HEOM corrmat -> output/data/A
 python dmrg.py A-base_line -geometry star -N 16 -nmax 16 -chi 64 -dt 0.025 \
        -t0 0 -t1 4 -nproc 4 -njobs 2             # four cases -> corrmat_dmrg_*
 python dmrg_error.py --cases qhm --window 4       # Frobenius table -> output/dmrg_error.{json,md}
-python FIG0@corrmat.py                            # corrmat-dmrg@<prefix>.pdf
-python FIG4@robustness.py                         # target-dmrg@<prefix>.pdf
 python check_bath.py -N 16 -nmax 16 -chi 96       # bath correlator against the analytic curve
 python library/dmrg/validation.py                 # regression suite (4 tests)
 ```
@@ -411,8 +393,8 @@ built there and one platform set is kept across the three repositories.
   bare names live (default `./config`, then the `config/` beside the bundle when frozen).  A
   missing config is `error: no config file at …` and exit 1.
 - **The bundle is the compute path only.**  `qutip`, `matplotlib`, `PIL`, `lxml`, `tkinter`,
-  `IPython` and `pytest` are excluded — matplotlib came in through `pltools`, and `parse_xlims`
-  now lives in `fsutils` (re-exported by `pltools` for the figure scripts), so plotting stays a
+  `IPython` and `pytest` are excluded — matplotlib is not imported here; `parse_xlims`
+  lives in `fsutils`, so plotting stays a
   local job.
 - **The entry module is copied to `<driver>_main.py` before freezing.**  `dmrg.py` does
   `from dmrg import chain`, and an entry script named `dmrg` shadowed the library package
@@ -438,10 +420,7 @@ built there and one platform set is kept across the three repositories.
 writes** (the `.npz` path): the driver the bundle freezes, a library module on its import graph, a
 `config/`, or the requirements.  It is not
 finished until the `bin-<sha7>` release exists for that commit and `fetch-binaries.sh` has
-downloaded it with a passing numeric check.  `*.md` is not fundamental, and neither is plotting or
-layout (`source/FIG*.py`, `library/pltools.py`, `library/corrmat.py`, `library/corrmat_page.py`,
-`library/mre.py`): those are verified locally (regenerate the PDF, `latexmk` 0 overfull / 0
-undefined) and build nothing.  Report the sha and the verification line.
+downloaded it with a passing numeric check.  `*.md` is not fundamental and plotting lives in `talks` (it builds nothing here).  Report the sha and the verification line.
 
 On the cluster: extract `dist/dmrg-linux-x64.tar.gz` and the configs in the home directory, then
 `python3 verify_binary.py dmrg dmrg/dmrg` once on the login node and `./dmrg/dmrg A-base_line -geometry star …`

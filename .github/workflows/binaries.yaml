@@ -65,7 +65,7 @@ jobs:
             echo "build=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
           changed=$(git diff --name-only "$base" HEAD -- source \
-                    | grep -vE '^source/(FIG[^/]*\.py|library/(pltools|corrmat|corrmat_page|mre)\.py)$' \
+                    | grep -vE '^source/(FIG[^/]*\.py|library/(pltools|corrmat|corrmat_page|pdfpage|mre)\.py)$' \
                     || true)
           if [ -z "$changed" ]; then
             echo "build=false" >> "$GITHUB_OUTPUT"
