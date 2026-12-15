@@ -29,7 +29,7 @@ sys.pycache_prefix = os.path.abspath("./output/pycache")
 import mre as core
 from fsutils import load_config, ensure_dir
 from corrmat import load_corrmat
-from pltools import parse_xlims
+from fsutils import parse_xlims
 
 
 # 2. Run selection

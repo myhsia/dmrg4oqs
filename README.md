@@ -16,7 +16,7 @@ cross-check a companion memory-kernel project:
 
 This repository is the single source of truth for the **non-sensitive shared
 pieces** as well: the quantum primitives (`qutils.py`), the config/data IO
-helpers (`fsutils.py`), the plotting grid (`pltools.py`), and the parameter
+helpers (`fsutils.py`), the data-contract `corrmat.py`, and the parameter
 files under `source/config/`.  The private companion `mkct4oqs` repository (the
 memory-kernel code) links to these rather than duplicating them.
 
@@ -43,14 +43,12 @@ such as `./config` and `./output` are relative to it):
     source/
       reference.py                    # HEOM / extended-DEOM reference dynamics
       dmrg.py                    # MPS/tDMRG reference dynamics
-      FIG0@corrmat.py            # 4x4 C_ij(t) pages (synced from mkct4oqs)
-      FIG4@robustness.py         # target-dmrg@<prefix>.pdf figure (synced from mkct4oqs)
       environment.yaml           # conda environment (`dmrg`)
       requirements.txt
       config/                    # parameter files (shared, non-sensitive)
       library/
         extended_deom.py         # extended DEOM for quadratic coupling
-        qutils.py fsutils.py pltools.py
+        qutils.py fsutils.py corrmat.py
         dmrg/                    # MPS/tDMRG implementation + regression suite
 
 Install
@@ -70,14 +68,18 @@ From `source/` with the environment active:
 ```bash
 python reference.py                             # HEOM reference -> output/data/<prefix>/
 python dmrg.py A-base_line                 # four cases -> output/data/A-base_line/
-python FIG0@corrmat.py -ref ../../mkct4oqs/source/output/data
-python FIG4@robustness.py -ref ../../mkct4oqs/source/output/data
 python library/dmrg/validation.py          # regression suite (ED references)
 ```
 
 `dmrg.py` flags: `-case qhm|qah|chm|cah|all`, `-geometry auto|chain|star`,
 `-N`, `-nmax`, `-chi`, `-dt`, `-dtau`, `-wmax_factor`, `-tag`.  Use the default
 two-site engine (the single-site variant is numerically wrong).
+
+Plotting
+--------
+
+Figure scripts and plotting modules are owned by the companion `talks` repository; this repository
+produces only the compute archives (`corrmat_dmrg*.npz`, `corrmat_heom.npz`).
 
 Continuous integration
 ----------------------

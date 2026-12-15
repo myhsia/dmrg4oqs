@@ -27,7 +27,7 @@ from extended_deom import ExtendedDEOMSolver, build_ohmic_bath
 from fsutils import load_config, save_group
 from qutils import spin_boson, parse_coeffs
 from corrmat import BASIS, basis_list
-from pltools import parse_xlims
+from fsutils import parse_xlims
 
 
 # 2. Common Configurations
