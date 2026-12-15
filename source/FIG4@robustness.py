@@ -147,7 +147,7 @@ def main(prefix: str, group: str = "pade",
         if two_windows and pop_lines is not None:
             GridPlt.reim4gridplt(
                 biylabel  = biy,
-                supxlabel = "Time",
+                supxlabel = None,
                 xlims     = xlims,
                 pop_lines = pop_lines,
                 plot_data = [],
@@ -156,7 +156,7 @@ def main(prefix: str, group: str = "pade",
         if rows:
             GridPlt.reim4gridplt(
                 biylabel  = biy,
-                supxlabel = "Time",
+                supxlabel = None,
                 xlims     = std_xlims,
                 pop_lines = None if two_windows else pop_lines,
                 pop_xlims = None if two_windows else pop_xlims,
@@ -168,7 +168,7 @@ def main(prefix: str, group: str = "pade",
             GridPlt.reim4gridplt(
                 biylabel  = [r"$\expval*{\sigma_+(t)}$",
                              r"$\expval*{\sigma_-(t)}$"],
-                supxlabel = "Time",
+                supxlabel = None,
                 xlims     = std_xlims,
                 plot_data = [row("cohe+"), row("cohe-")],
                 pdf = pdf, close_fig = True

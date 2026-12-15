@@ -180,7 +180,7 @@ def spin_boson(
       Delta   (float):   Tunneling amplitude (default: 0.0).
 
     The convention is the one of the manuscript's model figure
-    (``context/figures/abstract.tex``):
+    (``talks/figures/abstract.tex`` in the companion talks repository):
 
       LSBM: H_sys = (epsilon/2) * sigma_z + Delta * sigma_x,  V = sigma_z / 2
       QSBM: H_sys = epsilon * |1><1|      + Delta * sigma_x,  V = |1><1|

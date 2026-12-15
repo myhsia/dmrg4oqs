@@ -10,7 +10,7 @@ that purifies the finite-temperature bath.  The auxiliary sites carry no
 Hamiltonian; tracing them out gives the physical density matrix, so
 ``<psi| A_sys |psi> = Tr[A rho]``.
 
-Hamiltonian (the project's convention, matching ``context/figures/abstract.tex``)::
+Hamiltonian (the project's convention, matching ``talks/figures/abstract.tex`` (companion talks repository))::
 
     H = (epsilon/2) sigmaz + Delta sigmax
         + sum_j w_j (b_j^dag b_j + 1/2)

@@ -84,8 +84,9 @@ Continuous integration
 
 - `.github/workflows/ci.yaml` — byte-compile, the tDMRG regression suite, and a
   HEOM import check.
-- `.github/workflows/dmrg.yaml` — a manual (`workflow_dispatch`) matrix over
-  `<config> × <case>`; each job uploads a `dmrg-<config>-<case>` artifact.
+Heavy data are generated on the HPC cluster (with the frozen binary), not by CI;
+`bash tools/release-data.sh --release` publishes the verified seven-scenario data as a
+`data-YYYYMMDD` release when asked, and `bash tools/fetch-data.sh` retrieves it.
 
 License
 -------
