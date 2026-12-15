@@ -47,7 +47,7 @@ fi
 is_canonical() {
   local n="$1"
   case "$n" in
-    moments.*.npz|bathker.npz|corrmat_heom.npz|corrmat_pade.npz|corrmat_bary.npz|corrmat_bary_orders.npz|corrmat_dmrg.npz|corrmat_fssh.npz|corrmat_mash.npz)
+    moments.*.npz|bathker.npz|corrmat_heom.npz|corrmat_pade.npz|corrmat_pade_orders.npz|corrmat_bary.npz|corrmat_bary_orders.npz|corrmat_dmrg.npz|corrmat_fssh.npz|corrmat_mash.npz)
       return 0 ;;
     corrmat_pade_qhm.npz|corrmat_pade_qah.npz|corrmat_pade_chm.npz|corrmat_pade_cah.npz|\
     corrmat_bary_qhm.npz|corrmat_bary_qah.npz|corrmat_bary_chm.npz|corrmat_bary_cah.npz|\
