@@ -349,13 +349,10 @@ Session check: `source/tools/session_check.sh`
 `session_check.sh` (with `session_check.py`, both synced from `mkct4oqs`) exits 0 silently when
 clean, 1 with one line per problem --- a dangling `output/data` symlink, an unparseable
 `config/*.yaml`, or an archive that is not a zip or whose `t_<case>` axis disagrees with its
-`<case>` array --- and 2 when no interpreter with numpy and yaml can be found.  The synced `.py`
-also carries the talk rule generically: where a checkout pairs `context/<name>.tex` with a
-`context/<name>-talk.tex`, it reports `talk older than the manuscript` when the talk's newest commit
-is an ancestor of the manuscript's.  This checkout has no such pair, so the item is silent here.  The archive rule is
-generic over the `t_<case>`/`<case>` pair, so it covers this repository's `corrmat_dmrg_<case>.npz`
-and the grouped `corrmat_dmrg.npz` as well as the moments archives.  It reads array headers only,
-so it costs about a second.
+`<case>` array --- and 2 when no interpreter with numpy and yaml can be found.  The archive rule
+is generic over the `t_<case>`/`<case>` pair, so it covers this repository's
+`corrmat_dmrg_<case>.npz` and the grouped `corrmat_dmrg.npz` as well as the moments archives.  It
+reads array headers only, so it costs about a second.
 
 ## CI
 **Dependencies: the bot proposes, CI decides** (the policy and its reasoning are in the
@@ -369,16 +366,35 @@ unpinned, so the libraries float to latest at install time.
 - `.github/workflows/ci.yaml` — syntax check, regression suite, and HEOM import; runs on push and
   on the daily schedule (`cron: '41 9 * * *'`).  The environment cache key carries the UTC date, so
   the scheduled run re-solves the dependency set once a day.
-- `.github/workflows/dmrg.yaml` — manual matrix over `<config> × <case>`; artifacts
-  `dmrg-<config>-<case>`.  Retrieve with `gh run download <id> -D <tmp>`.
-- `.github/workflows/bath.yaml` — manual bath-validity run of `check_bath.py` at the given
-  `N` / `nmax` / `chi` / `tf` / `dt`; kept separate from `ci.yaml` so a push cannot cancel a long
-  validity run.
-- `.github/actions/dmrg-env/action.yml` — composite action shared by the three workflows: caches
+- `.github/actions/dmrg-env/action.yml` — composite action shared by the CI workflow: caches
   the conda package dir and pip (keyed on `source/environment.yaml` / `source/requirements.txt`),
   restores the `dmrg` environment, and builds/saves it when the `build` input is true.
 
 No token is needed: this repository is public and self-contained.
+
+## Data generation and data releases
+
+Data are generated on the HPC cluster (reachable only on the campus network),
+not by GitHub Actions; the old data workflows were retired.  A verified run is
+not a release: publish data only when the user explicitly asks for a new data
+release (after a full A-G regeneration the agent may ask whether to release).
+
+```bash
+bash tools/release-data.sh --plan       # validate and list the seven scenarios
+bash tools/release-data.sh --pack       # build dist/data-YYYYMMDD/ + SHA256SUMS
+bash tools/release-data.sh --release    # publish the data-YYYYMMDD release
+bash tools/fetch-data.sh                # fetch newest data-* release locally
+```
+
+Only the seven production scenarios `A-base_line`, `B-no_bias`, `C-fast_bath`,
+`D-slow_bath`, `E-lowT`, `F-highT`, `G-linear_quad` are packed; test prefixes
+and labelled experiment archives are excluded.  Each scenario is one
+`<scenario>.zip` (canonical `corrmat*.npz`, `corrmat_heom.npz`, `moments.*.npz`
+where present, `bathker.npz` where present); `SHA256SUMS` rides beside the zips.
+Data releases use tag `data-YYYYMMDD` (with `-N` on a collision), parallel to
+the `bin-<sha7>` binary releases; `fetch-data.sh` selects the newest `data-*`
+by date, not GitHub's `latest`.
+
 
 ## Frozen binaries
 

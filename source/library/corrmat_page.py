@@ -21,6 +21,8 @@ import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 
+from matplotlib.ticker import FuncFormatter, ScalarFormatter
+
 from pltools import GridPlt
 
 #: The Liouville basis of ``corrmat``: |0><0|, |0><1|, |1><0|, |1><1|.
@@ -85,8 +87,10 @@ def _panels(axs, series, parts, ref, fade_imag, tf, xticks = None):
                             alpha = IM_ALPHA if fade_imag else 1.0)
             # Same y-formatting as GridPlt._style_axes, but without its y=0
             # guide line (the matrix elements already oscillate about zero).
-            ax.ticklabel_format(style = "sci", scilimits = (-2, 2),
-                                axis = "y", useMathText = True)
+            if isinstance(ax.yaxis.get_major_formatter(), ScalarFormatter):
+                ax.ticklabel_format(style = "sci", scilimits = (-2, 2),
+                                    axis = "y", useMathText = True)
+            ax.yaxis.set_major_formatter(FuncFormatter(GridPlt._unit_signed))
             GridPlt._normalize(ax, YLIM)
             ax.set_xlim(0.0, tf)
             ax.set_xticks(xticks)
@@ -130,7 +134,9 @@ def page(case: str, series: list, tf: float, parts = ("re", "im"),
     a label on the page -- it belongs in the caption.
     """
     n = len(BASIS)
-    left, right, top, bottom, gap = 0.09, 0.93, 0.93, 0.10, 0.1
+    left, right = GridPlt.GRID_KW_SQUARE['left'], GridPlt.GRID_KW_SQUARE['right']
+    top, bottom = GridPlt.GRID_KW_SQUARE['top'], GridPlt.GRID_KW_SQUARE['bottom']
+    gap = 0.1
     cell = GridPlt.W * (right - left) / (n + (n - 1) * gap)
     height = cell * (n + (n - 1) * gap) / (top - bottom)
     fig, axs = plt.subplots(
@@ -147,32 +153,9 @@ def page(case: str, series: list, tf: float, parts = ("re", "im"),
     if tag is not None or not legend:
         fig.text(0.09, 0.965, r"\ttfamily " + (tag or case.upper()),
                  fontsize = 12, ha = "left", va = "center")
-    if not legend:
-        fig.supxlabel("Time", y = 0.01, fontsize = 12)
-        return fig
-    handles, labels = [], []
-    if len(series) == 1 and len(parts) == 2 and "re" in parts and "im" in parts:
-        # One method: keep the SI identity (blue Re, red Im) rather than a key
-        # per series, exactly as the single-method page has always read.
-        handles += [Line2D([], [], color = RE_COLOR, lw = 1.2),
-                    Line2D([], [], color = IM_COLOR, lw = 1.2)]
-        labels += [r"$\Re$", r"$\Im$"]
-    else:
-        for (_t, _C, color, ls, label) in series:
-            handles.append(Line2D([], [], color = color, ls = ls, lw = 1.2))
-            labels.append(label)
-
-    if ref is not None:
-        handles.append(Line2D([], [], color = REF_COLOR, ls = "--", lw = 1.2))
-        labels.append(ref_label)
-    if note:
-        handles.insert(0, Line2D([], [], color = "none", lw = 0))
-        labels.insert(0, (tag + " \u00b7 " if tag else "") + note)
-    fig.legend(handles, labels, loc = "center",
-               bbox_to_anchor = (0.5, 0.965), ncol = len(labels),
-               frameon = False, fontsize = 9, handlelength = 1.4,
-               columnspacing = 1.2)
-    fig.supxlabel("Time", y = 0.01, fontsize = 12)
+    # No key row and no bottom label: the vertical labels name the quantities
+    # and the caption carries the encoding, so the page keeps equal margins on
+    # all four sides.
     return fig
 
 # %%
@@ -182,7 +165,7 @@ def convergence(case: str, series: list, tf: float, right, ref = None,
                 ref_label: str = "", tag: str = None,
                 parts = ("re", "im"), fade_imag: bool = False,
                 panel_aspect: float | None = None, bar: bool = True,
-                xticks = None):
+                xticks = None, panel_width_in: float | None = None):
     """The convergence page: the 4x4 grid on the left, an error panel on the right.
 
     The same grid as :func:`page` -- the same ``_panels`` -- squeezed into the left
@@ -203,8 +186,19 @@ def convergence(case: str, series: list, tf: float, right, ref = None,
     """
     n = len(BASIS)
     fig = plt.figure(figsize = (GridPlt.W, GridPlt.H_BODY))
-    left, rightm, top, bot = 0.055, 0.955, 0.92, 0.13
-    if panel_aspect is None:
+    # the grid carries no bottom label (the vertical labels name the quantities),
+    # so it takes the label-free margins
+    left, rightm = GridPlt.GRID_KW['left'], GridPlt.GRID_KW['right']
+    top, bot = GridPlt.GRID_KW['top'], GridPlt.GRID_KW['bottom']
+    if panel_width_in is not None:
+        # an explicit column width (inches), the panel filling it: the map or the
+        # curve then takes the box the caller asked for instead of an aspect
+        w_frac = panel_width_in / fig.get_figwidth()
+        sub = fig.add_gridspec(n, n, left = left,
+                               right = rightm - w_frac - 0.035,
+                               top = top, bottom = bot,
+                               wspace = 0.1, hspace = 0.1)
+    elif panel_aspect is None:
         outer = fig.add_gridspec(1, 2, width_ratios = [2.05, 1.0], wspace = 0.24,
                                  left = left, right = rightm, top = top,
                                  bottom = bot)
@@ -233,7 +227,17 @@ def convergence(case: str, series: list, tf: float, right, ref = None,
             axs[i, j] = fig.add_subplot(sub[i, j], **kw)
     badges = _panels(axs, series, parts, ref, fade_imag, tf, xticks)
     GridPlt._align_corner_badges(fig, badges)
-    if panel_aspect is None:
+    if panel_width_in is not None:
+        cb_in = GridPlt.panel_bar_height(1.0) if bar else 0.0
+        gap_in = PANEL_TICK_ROW_IN + PANEL_BAR_PAD_IN if bar else 0.0
+        fh = fig.get_figheight()
+        h_in = (top - bot) * fh - cb_in - gap_in
+        px0 = rightm - w_frac
+        ax_panel = fig.add_axes([px0, bot + (cb_in + gap_in) / fh, w_frac,
+                                 h_in / fh])
+        cax = fig.add_axes([px0, bot, w_frac, cb_in / fh]) if bar else None
+        right(ax_panel, cax)
+    elif panel_aspect is None:
         right(fig.add_subplot(outer[1]), None)
     else:
         px0 = rightm - w_frac
@@ -248,7 +252,6 @@ def convergence(case: str, series: list, tf: float, right, ref = None,
     fig.canvas.draw()
     x0 = axs[0, 0].get_position().x0
     x1 = axs[0, n - 1].get_position().x1
-    fig.supxlabel("Time", x = 0.5 * (x0 + x1), y = 0.012, fontsize = 12)
     handles = [Line2D([], [], color = c, ls = ls, lw = 1.3)
                for (_t, _C, c, ls, _label) in series]
     labels = [label for (_t, _C, _c, _ls, label) in series]
@@ -258,3 +261,34 @@ def convergence(case: str, series: list, tf: float, right, ref = None,
     return fig, handles, labels
 
 # %%
+
+
+def panel_page(right, width_pt: float = 122.4, label_pt: float = 42.0,
+               bar: bool = False, xlabel: str | None = None,
+               bar_pt: float = 10.0, gap_pt: float | None = None):
+    """The error panel on a page of its own, at the body's geometry.
+
+    A full ``H_BODY`` page with the axes on ``GRID_KW``'s band, so the panel
+    page can be attached to a body page with ``match = "page"``: nothing is
+    rescaled or shifted, and a label placed by ``GridPlt._supxlabel`` lands at
+    the same height as the body's ``Time``.  ``xlabel`` replaces the axes label
+    with that page label.
+    """
+    if gap_pt is None:
+        # the m tick row and its label sit between the map and the colour bar
+        gap_pt = 30.0 if bar else 0.0
+    w_pt = width_pt + label_pt
+    fig = plt.figure(figsize = (w_pt / 72, GridPlt.H_BODY))
+    b = GridPlt.GRID_KW_LABEL if xlabel is not None else GridPlt.GRID_KW
+    band = b["top"] - b["bottom"]
+    cb = bar_pt / 72 / GridPlt.H_BODY if bar else 0.0
+    gap = gap_pt / 72 / GridPlt.H_BODY if bar else 0.0
+    x0 = 3.0 / w_pt
+    w = width_pt / w_pt
+    ax = fig.add_axes([x0, b["bottom"] + cb + gap, w, band - cb - gap])
+    cax = fig.add_axes([x0, b["bottom"], w, cb]) if bar else None
+    right(ax, cax)
+    if xlabel is not None:
+        ax.set_xlabel("")
+        GridPlt._supxlabel(fig, xlabel, x = x0 + 0.5 * w)
+    return fig
