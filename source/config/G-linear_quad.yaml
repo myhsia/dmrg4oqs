@@ -4,6 +4,7 @@ Pade_n: 10
 # Symbolic Moments
 linear: true
 quadratic: true
+Bary_degree: 10
 # MKCT Plotting
 xlims_calc:
   - [0, 13.50]

@@ -12,7 +12,7 @@ theta_B: 1.33
 wB: 1.0
 wC: 4.0
 anharmon: 0.4
-scale: 0.25
+scale: 0.01
 # MKCT Plotting
 xlims_calc:
   - [0, 32]
