@@ -1,10 +1,11 @@
 base: "A-base_line"
 Pade_m: 5
-Pade_n: 10
+Pade_n: 11
+Nmax_Omega: 21
+Bary_degree: 11
 # Symbolic Moments
 linear: true
 quadratic: true
-Bary_degree: 10
 # MKCT Plotting
 xlims_calc:
   - [0, 13.50]

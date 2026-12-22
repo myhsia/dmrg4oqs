@@ -1,6 +1,8 @@
 base: "A-base_line"
-Pade_m: 7
-Pade_n: 16
+Pade_m: 3
+Pade_n: 7
+Bary_degree: 14
+Nmax_Omega: 24
 # Symbolic Moments
 epsilon: "*0.0"
 # MKCT Plotting

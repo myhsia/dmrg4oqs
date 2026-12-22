@@ -26,6 +26,7 @@ sys.pycache_prefix = os.path.abspath("./output/pycache")
 from extended_deom import ExtendedDEOMSolver, build_ohmic_bath
 from fsutils import load_config, save_group
 from qutils import spin_boson, parse_coeffs
+from moment.params import rescaled
 from corrmat import BASIS, basis_list
 from fsutils import parse_xlims
 
@@ -57,20 +58,16 @@ def main(prefix: str, corrmat: bool = False):
     params        = load_config(prefix)
     linear        = params["linear"]
     quadratic     = params["quadratic"]
-    rescale       = params["scale"]
-    lambd         = params["lambd"]
+    model         = rescaled(params)
+    rescale       = model["rescale"]
+    lambd         = model["lambd"]
+    wC            = model["wC"]
+    beta          = model["beta"]
     theta_B       = params["theta_B"]
-    wB            = params["wB"]
-    wC            = params["wC"]
-    Delta         = params["Delta"]
-    epsilon       = params["epsilon"]
-    beta          = params["beta"]
-    anharmon      = float(params["anharmon"] * mp.sqrt(7/6))
+    wB            = model["wB"]
+    epsilon       = model["epsilon"]
+    Delta         = model["Delta"]
     xlims         = parse_xlims(params["xlims_calc"], reorder = True)
-    ## 4.2 Rescale the parameters to avoid numerical issues
-    beta /= rescale
-    wC, Delta, epsilon, lambd, wB, anharmon = [x * rescale \
-                                for x in [wC, Delta, epsilon, lambd, wB, anharmon]]
     tf     = xlims[0][1]
     dt     = 1e-3
     tscale = 1/rescale
@@ -84,11 +81,7 @@ def main(prefix: str, corrmat: bool = False):
     ## 4.1 Setup
     #### 4.1.1 Environment & Decompose
     if quadratic:
-        poly_coeffs = parse_coeffs(
-            [0.5 * wB * (theta_B ** 2 - 1.0),
-             -(2.0 * lambd * wB) ** 0.5 * theta_B ** 2,
-             lambd * theta_B ** 2],
-            linear = linear, quadratic = quadratic)
+        poly_coeffs = model["poly"]
         a2, a1, a0 = float(poly_coeffs[0]), float(poly_coeffs[1]), \
                      float(poly_coeffs[2])
         tmax_solver = tf * tscale

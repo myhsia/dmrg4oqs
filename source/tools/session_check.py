@@ -96,6 +96,24 @@ def check(root):
                     "archive %s: %s has %d points, %s has %d"
                     % (rel(path), key, shapes[key][0], case, shapes[case][0])
                 )
+        # 4. Every moments archive carries the run's host, start instant and
+        #    complete per-order timing for every case in it.
+        if os.path.basename(path).startswith("moments."):
+            for meta in ("timing_host", "timing_start"):
+                if meta not in keys:
+                    bad.append("archive %s: missing %s" % (rel(path), meta))
+            cases = [k for k in keys if not k.startswith("timing_")]
+            for case in sorted(cases):
+                key = "timing_" + case
+                if key not in keys:
+                    bad.append("archive %s: missing %s" % (rel(path), key))
+                    continue
+                n = shapes.get(case, (0,))[0] if shapes.get(case) else 0
+                if shapes.get(key) != (n + 1, 3):
+                    bad.append(
+                        "archive %s: %s has shape %s, expected %s"
+                        % (rel(path), key, shapes.get(key), (n + 1, 3))
+                    )
     return bad
 
 

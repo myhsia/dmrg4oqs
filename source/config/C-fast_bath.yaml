@@ -1,6 +1,9 @@
 base: "A-base_line"
 Pade_m: 9
 Pade_n: 14
+Bary_degree: 9
+Bary_nmax: 16
+Nmax_Omega: 25
 # Symbolic Moments
 wC: "*2"
 scale: "/2"

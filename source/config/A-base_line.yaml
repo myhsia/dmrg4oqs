@@ -1,6 +1,8 @@
 # Padé
-Pade_m: 10
-Pade_n: 13
+Pade_m: 4
+Pade_n: 10
+Bary_degree: 14
+Nmax_Omega: 24
 # Symbolic Moments
 linear: true
 quadratic: false

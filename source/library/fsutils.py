@@ -251,59 +251,62 @@ def moments_filename(method: str, projection: str = "matrix") -> str:
 TIMING_META = ("timing_host", "timing_start")
 
 
-def save_moments(path, series, timing: dict | None = None,
-                 host: str | None = None, start: str | None = None) -> list:
+def save_moments(path, series, timing: dict,
+                 host: str, start: str) -> list:
     """Save one moments array per case, each under its case name.
 
-    ``series`` maps a case (``qhm``/``qah``/``chm``/``cah``) to its array; a
-    scalar ``(n_moments,)`` or matrix ``(n_moments, d, d)`` complex array keeps
-    its native shape (no flattening).  ``timing`` optionally maps a case to its
-    ``(n_orders + 1, 3)`` array of ``[order, cpu_s, wall_s]`` (order 0 is the
-    setup), stored as ``timing_<case>``; ``host`` and ``start`` name the machine
-    and the instant the run began, stored as ``timing_host`` and ``timing_start``
-    so a figure can label the run rather than the machine that draws it.  It is
-    the start and not the end because the cases run in parallel and do not stop
-    together -- minutes to hours apart, across midnight for a long config --
-    while they all begin at the same moment.
+    ``series`` maps a case (``qhm``/``qah``/``qah*``/``chm``/``cah``/``cah*``)
+    to its array; a scalar ``(n_moments,)`` or matrix ``(n_moments, d, d)``
+    complex array keeps its native shape (no flattening).  ``timing`` **must**
+    cover every case in ``series`` with its ``(n_orders + 1, 3)`` array of
+    ``[order, cpu_s, wall_s]`` (order 0 is the setup, ``cpu_s`` is the aggregate
+    CPU of the case process and its inner workers), stored as ``timing_<case>``;
+    ``host`` and ``start`` are required and name the machine and the instant the
+    run began, stored as ``timing_host`` and ``timing_start`` so a figure can
+    label the run rather than the machine that draws it.  It is the start and
+    not the end because the cases run in parallel and do not stop together --
+    minutes to hours apart, across midnight for a long config -- while they all
+    begin at the same moment.
 
-    With ``timing = None`` -- a run that forked workers, so its per-case CPU is
-    incomplete -- the ``timing_*`` entries already in the file are kept,
-    provided their order count still matches the series it is written with,
-    and the host and start are kept with them: a benchmark is therefore never
-    deleted by an ordinary re-run, and never inherited by a run at a different
-    depth.  Returns the case names kept.
+    The archive contract is enforced: missing/extra timing keys, a wrong row
+    count, non-sequential orders, or non-finite/negative times raise
+    ``ValueError``; nothing is silently inherited from an older file.
+    Returns the sorted case names written.
     """
     filepath = Path(path)
     ensure_dir(filepath.parent)
     data = {str(k): np.asarray(v) for k, v in series.items()}
-    kept = []
-    if timing is None:
-        if filepath.exists():
-            with np.load(filepath) as f:
-                for key in f.files:
-                    if key in TIMING_META:
-                        continue
-                    if not key.startswith("timing_"):
-                        continue
-                    case = key[len("timing_"):]
-                    arr = np.asarray(f[key], dtype = float)
-                    if (case in data and arr.ndim == 2 and arr.shape[1] == 3
-                            and int(arr[:, 0].max()) == len(data[case])):
-                        data[key] = arr
-                        kept.append(case)
-                if kept:
-                    for key in TIMING_META:
-                        if key in f.files:
-                            data[key] = np.asarray(f[key])
-    else:
-        for case, arr in timing.items():
-            data[f"timing_{case}"] = np.asarray(arr, dtype = float)
-        if host:
-            data["timing_host"] = np.asarray(host)
-        if start:
-            data["timing_start"] = np.asarray(start)
+    cases = set(data)
+    timed = set(timing)
+    if cases != timed:
+        missing = sorted(cases - timed)
+        extra = sorted(timed - cases)
+        raise ValueError(
+            f"save_moments: timing must cover exactly the serialized cases "
+            f"(missing {missing}, extra {extra})")
+    if not host or not start:
+        raise ValueError("save_moments: host and start are required")
+    for case in sorted(cases):
+        arr = np.asarray(timing[case], dtype = float)
+        n = len(data[case])
+        if arr.shape != (n + 1, 3):
+            raise ValueError(
+                f"save_moments: timing_{case} has shape {arr.shape}, "
+                f"expected {(n + 1, 3)}")
+        if not np.array_equal(arr[:, 0], np.arange(n + 1)):
+            raise ValueError(
+                f"save_moments: timing_{case} orders are not 0..{n}")
+        if not np.all(np.isfinite(arr[:, 1:])) or np.any(arr[:, 1:] < 0):
+            raise ValueError(
+                f"save_moments: timing_{case} has non-finite or negative times")
+        if np.any(np.diff(arr[:, 1]) < -1e-9) or np.any(np.diff(arr[:, 2]) < -1e-9):
+            raise ValueError(
+                f"save_moments: timing_{case} times decrease")
+        data[f"timing_{case}"] = arr
+    data["timing_host"] = np.asarray(str(host))
+    data["timing_start"] = np.asarray(str(start))
     np.savez(filepath, **data)
-    return sorted(kept)
+    return sorted(cases)
 
 
 def load_moments(path) -> dict:
