@@ -69,8 +69,11 @@ worsening with `chi`); `REJECTED.md` section 2 has the numbers.
 
 **Outputs.**  `source/dmrg.py` writes the per-case `corrmat_dmrg_<case>[_<tag>].npz` and, after a
 complete unsegmented `-case all` run, the grouped `corrmat_dmrg[_<tag>].npz` (one matrix per
-case, `branch = component = ("00","01","10","11")`, `C(0) = I`).  The synced
-Plotting lives only in the companion `talks` repository; the shared figures read `corrmat_dmrg*.npz` and `corrmat_heom.npz` from the combined data tree.
+case, `branch = component = ("00","01","10","11")`, `C(0) = I`).  The shared compute pieces
+(`reference.py`, `config/`, `qutils.py`, `fsutils.py`, `paths.py`, `extended_deom.py`, `mre.py`,
+`corrmat.py`, `moment/params.py`) are synced from `mkct4oqs`; plotting lives only in the
+companion `talks` repository, whose shared figures read `corrmat_dmrg*.npz` and `corrmat_heom.npz`
+from the combined data tree.
 
 ## What the reference supports
 

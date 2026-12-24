@@ -241,7 +241,8 @@ itself against `sum_j c_j^2 (1/2) coth(beta w_j/2) cos(w_j t)`.
 ## Shared pieces (mirrored from `mkct4oqs`)
 
 The **canonical** `source/reference.py`, `source/config/`, and
-`source/library/{qutils,fsutils,paths,extended_deom,mre,corrmat}.py` live in the `mkct4oqs`
+`source/library/{qutils,fsutils,paths,extended_deom,mre,corrmat}.py` and
+`source/library/moment/params.py` live in the `mkct4oqs`
 repository; plotting scripts and plotting modules live only in `talks`.  This
 repository keeps **synced copies** so that a public clone and the CI work without a token.
 
